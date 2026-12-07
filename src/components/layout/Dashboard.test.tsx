@@ -1,0 +1,263 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { LibraryProvider } from '../../context/LibraryContext';
+import { createLocalMediaRepository, type MediaRepository } from '../../services/media';
+import type { MediaSearchService } from '../../services/search';
+import type { User } from '../../types';
+import {
+  makeMediaDraft,
+  makeSearchResult,
+  makeSeason,
+  makeUser,
+} from '../../test/factories';
+import { createMockSearchService } from '../../test/searchService';
+import { Dashboard } from './Dashboard';
+
+const USER_ID = 'user-dashboard';
+const USER: User = makeUser({
+  id: USER_ID,
+  username: 'nikolas',
+  email: 'nikolas@example.com',
+});
+
+let repository: MediaRepository;
+
+beforeEach(() => {
+  repository = createLocalMediaRepository({ now: () => '2026-01-01T00:00:00.000Z' });
+});
+
+function renderDashboard({
+  searchService = createMockSearchService(),
+  onLogout = vi.fn(),
+}: {
+  searchService?: MediaSearchService;
+  onLogout?: () => void | Promise<void>;
+} = {}) {
+  render(
+    <LibraryProvider userId={USER_ID} repository={repository}>
+      <Dashboard user={USER} searchService={searchService} onLogout={onLogout} />
+    </LibraryProvider>,
+  );
+
+  return { onLogout, searchService };
+}
+
+async function seedMedia(title: string, overrides: Parameters<typeof makeMediaDraft>[0] = {}) {
+  return repository.addMedia(USER_ID, makeMediaDraft({ title, ...overrides }));
+}
+
+describe('Dashboard', () => {
+  it('lista los títulos guardados con su progreso', async () => {
+    const item = await seedMedia('Frieren', {
+      type: 'anime',
+      seasons: [makeSeason(1, 4)],
+    });
+    await repository.toggleEpisode(USER_ID, item.id, 1, 1);
+    await seedMedia('Dark', { type: 'serie' });
+
+    renderDashboard();
+
+    expect(await screen.findByRole('button', { name: 'Abrir Frieren' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Abrir Dark' })).toBeInTheDocument();
+    expect(screen.getByText('2 títulos guardados')).toBeInTheDocument();
+    expect(screen.getByText('1/4')).toBeInTheDocument();
+  });
+
+  it('muestra el estado vacío cuando no hay títulos', async () => {
+    renderDashboard();
+
+    expect(await screen.findByText('Tu lista está vacía')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Buscar y agregar' })).toBeInTheDocument();
+  });
+
+  it('filtra por tipo y por estado', async () => {
+    const anime = await seedMedia('Frieren', {
+      type: 'anime',
+      seasons: [makeSeason(1, 2)],
+    });
+    await repository.setAllWatched(USER_ID, anime.id, true);
+    await seedMedia('Dark', { type: 'serie' });
+
+    const user = userEvent.setup();
+    renderDashboard();
+    await screen.findByRole('button', { name: 'Abrir Frieren' });
+
+    await user.click(screen.getByRole('button', { name: 'Tipo: Animes' }));
+
+    expect(screen.getByRole('button', { name: 'Abrir Frieren' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Abrir Dark' })).not.toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('Estado'), 'completed');
+    expect(screen.getByRole('button', { name: 'Abrir Frieren' })).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('Estado'), 'pending');
+    expect(await screen.findByText('Nada por acá')).toBeInTheDocument();
+  });
+
+  it('busca dentro de la lista local', async () => {
+    await seedMedia('Frieren', { type: 'anime' });
+    await seedMedia('Dark', { type: 'serie' });
+
+    const user = userEvent.setup();
+    renderDashboard();
+    await screen.findByRole('button', { name: 'Abrir Frieren' });
+
+    await user.type(screen.getByLabelText('Buscar en mi lista'), 'dar');
+
+    expect(screen.getByRole('button', { name: 'Abrir Dark' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Abrir Frieren' })).not.toBeInTheDocument();
+  });
+
+  it('abre el detalle y actualiza el progreso al tildar un capítulo', async () => {
+    await seedMedia('Frieren', { type: 'anime', seasons: [makeSeason(1, 4)] });
+
+    const user = userEvent.setup();
+    renderDashboard();
+    await user.click(await screen.findByRole('button', { name: 'Abrir Frieren' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Frieren' });
+    expect(within(dialog).getByText('0 / 4 caps · 0%')).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Capítulo 2 de Temporada 1' }));
+
+    expect(await within(dialog).findByText('1 / 4 caps · 25%')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Capítulo 2 de Temporada 1' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('marca la serie completa desde el detalle', async () => {
+    await seedMedia('Frieren', { type: 'anime', seasons: [makeSeason(1, 3)] });
+
+    const user = userEvent.setup();
+    renderDashboard();
+    await user.click(await screen.findByRole('button', { name: 'Abrir Frieren' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Frieren' });
+    await user.click(within(dialog).getByRole('button', { name: 'Marcar serie completa' }));
+
+    expect(await within(dialog).findByText('3 / 3 caps · 100%')).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Desmarcar serie completa' })).toBeInTheDocument();
+    expect(await screen.findByText('3/3')).toBeInTheDocument();
+  });
+
+  it('crea, renombra y elimina carpetas', async () => {
+    const user = userEvent.setup();
+    renderDashboard();
+
+    await user.click(await screen.findByRole('button', { name: 'Nueva carpeta' }));
+    await user.type(screen.getByLabelText('Nombre de la carpeta'), 'Animes 2026');
+    await user.click(screen.getByRole('button', { name: 'Crear carpeta' }));
+
+    expect(await screen.findByRole('button', { name: 'Animes 2026' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Renombrar Animes 2026' }));
+    const renameInput = screen.getByLabelText('Nombre de la carpeta');
+    await user.clear(renameInput);
+    await user.type(renameInput, 'Animes 2027');
+    await user.click(screen.getByRole('button', { name: 'Guardar' }));
+
+    expect(await screen.findByRole('button', { name: 'Animes 2027' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Eliminar Animes 2027' }));
+    expect(screen.getByRole('dialog', { name: 'Eliminar carpeta' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Eliminar' }));
+
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Animes 2027' })).not.toBeInTheDocument();
+    });
+  });
+
+  it('navega a una carpeta y muestra solo sus títulos', async () => {
+    const folder = await repository.createFolder(USER_ID, { name: 'Animes 2026' });
+    await repository.addMedia(USER_ID, {
+      ...makeMediaDraft({ title: 'Frieren', type: 'anime' }),
+      folderId: folder.id,
+    });
+    await seedMedia('Dark', { type: 'serie' });
+
+    const user = userEvent.setup();
+    renderDashboard();
+    await screen.findByRole('button', { name: 'Abrir Frieren' });
+
+    await user.click(screen.getByRole('button', { name: 'Animes 2026' }));
+
+    expect(screen.getByRole('heading', { name: 'Animes 2026' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Abrir Frieren' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Abrir Dark' })).not.toBeInTheDocument();
+  });
+
+  it('busca en TMDB/AniList y agrega el título a una carpeta', async () => {
+    const folder = await repository.createFolder(USER_ID, { name: 'Animes 2026' });
+    const result = makeSearchResult({
+      key: 'anilist:154587',
+      source: 'anilist',
+      sourceId: '154587',
+      type: 'anime',
+      title: 'Frieren',
+      year: 2023,
+    });
+    const draft = makeMediaDraft({
+      source: 'anilist',
+      sourceId: '154587',
+      type: 'anime',
+      title: 'Frieren',
+      year: 2023,
+    });
+    const searchService = createMockSearchService({
+      search: vi.fn().mockResolvedValue([result]),
+      getDetails: vi.fn().mockResolvedValue(draft),
+    });
+
+    const user = userEvent.setup();
+    renderDashboard({ searchService });
+
+    await user.click(await screen.findByRole('button', { name: 'Agregar título' }));
+    const dialog = screen.getByRole('dialog', { name: 'Buscar y agregar' });
+
+    await user.type(within(dialog).getByLabelText('Buscar series o animes'), 'frieren');
+    await user.selectOptions(within(dialog).getByLabelText('Guardar en'), folder.id);
+    await user.click(await within(dialog).findByRole('button', { name: 'Agregar Frieren' }));
+
+    expect(
+      await within(dialog).findByRole('button', { name: 'Frieren agregado' }),
+    ).toBeInTheDocument();
+
+    expect(await repository.listMedia(USER_ID)).toMatchObject([
+      { title: 'Frieren', folderId: folder.id },
+    ]);
+
+    await user.click(within(dialog).getByRole('button', { name: 'Cerrar' }));
+
+    expect(await screen.findByRole('button', { name: 'Abrir Frieren' })).toBeInTheDocument();
+  });
+
+  it('elimina un título desde el detalle', async () => {
+    await seedMedia('Frieren', { type: 'anime' });
+
+    const user = userEvent.setup();
+    renderDashboard();
+    await user.click(await screen.findByRole('button', { name: 'Abrir Frieren' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Frieren' });
+    await user.click(within(dialog).getByRole('button', { name: 'Eliminar de mi lista' }));
+    await user.click(within(dialog).getByRole('button', { name: 'Sí, eliminar' }));
+
+    expect(await screen.findByText('Tu lista está vacía')).toBeInTheDocument();
+    await expect(repository.listMedia(USER_ID)).resolves.toEqual([]);
+  });
+
+  it('cierra sesión desde la barra superior', async () => {
+    const onLogout = vi.fn();
+    const user = userEvent.setup();
+    renderDashboard({ onLogout });
+
+    await screen.findByText('Tu lista está vacía');
+    await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
+
+    expect(onLogout).toHaveBeenCalledTimes(1);
+  });
+});
