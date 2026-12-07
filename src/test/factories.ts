@@ -1,4 +1,4 @@
-import type { Folder, MediaItem, Season, User } from '../types';
+import type { Folder, MediaDraft, MediaItem, Season, User } from '../types';
 
 let sequence = 0;
 
@@ -64,6 +64,21 @@ export function makeProgress(episodesBySeason: Record<number, number[]>) {
     seasonNumber: Number(seasonNumber),
     watchedEpisodes,
   }));
+}
+
+export function makeMediaDraft(overrides: Partial<MediaDraft> = {}): MediaDraft {
+  sequence += 1;
+  return {
+    source: 'tmdb',
+    sourceId: String(sequence),
+    type: 'serie',
+    title: `Draft ${sequence}`,
+    posterUrl: `https://image.tmdb.org/t/p/w500/poster-${sequence}.jpg`,
+    year: 2024,
+    synopsis: 'Una sinopsis de prueba.',
+    seasons: [makeSeason(1, 10)],
+    ...overrides,
+  };
 }
 
 export function resetFactories() {
