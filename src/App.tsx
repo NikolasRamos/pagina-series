@@ -1,7 +1,55 @@
-export default function App() {
+import { AuthScreen } from './components/auth/AuthScreen';
+import { Dashboard } from './components/layout/Dashboard';
+import { SplashScreen } from './components/ui/Feedback';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import { LibraryProvider } from './context/LibraryContext';
+import {
+  authService as defaultAuthService,
+  mediaRepository as defaultMediaRepository,
+  searchService as defaultSearchService,
+} from './services';
+import type { AuthService } from './services/auth';
+import type { MediaRepository } from './services/media';
+import type { MediaSearchService } from './services/search';
+
+interface AppProps {
+  authService?: AuthService;
+  mediaRepository?: MediaRepository;
+  searchService?: MediaSearchService;
+}
+
+function AuthenticatedApp({
+  mediaRepository,
+  searchService,
+}: {
+  mediaRepository: MediaRepository;
+  searchService: MediaSearchService;
+}) {
+  const { status, session, logout } = useAuth();
+
+  if (status === 'loading') {
+    return <SplashScreen />;
+  }
+
+  if (session === null) {
+    return <AuthScreen />;
+  }
+
   return (
-    <main className="grid min-h-screen place-items-center p-8">
-      <h1 className="text-2xl font-semibold">SerieLog</h1>
-    </main>
+    <LibraryProvider userId={session.user.id} repository={mediaRepository}>
+      <Dashboard user={session.user} searchService={searchService} onLogout={logout} />
+    </LibraryProvider>
+  );
+}
+
+export default function App({
+  authService = defaultAuthService,
+  mediaRepository = defaultMediaRepository,
+  searchService = defaultSearchService,
+}: AppProps = {}) {
+  return (
+    <AuthProvider authService={authService}>
+      <AuthenticatedApp mediaRepository={mediaRepository} searchService={searchService} />
+    </AuthProvider>
   );
 }

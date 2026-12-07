@@ -1,4 +1,4 @@
-import type { Folder, MediaDraft, MediaItem, Season, User } from '../types';
+import type { Folder, MediaDraft, MediaItem, SearchResult, Season, User } from '../types';
 
 let sequence = 0;
 
@@ -77,6 +77,21 @@ export function makeMediaDraft(overrides: Partial<MediaDraft> = {}): MediaDraft 
     year: 2024,
     synopsis: 'Una sinopsis de prueba.',
     seasons: [makeSeason(1, 10)],
+    ...overrides,
+  };
+}
+
+export function makeSearchResult(overrides: Partial<SearchResult> = {}): SearchResult {
+  sequence += 1;
+  return {
+    key: `tmdb:${sequence}`,
+    source: 'tmdb',
+    sourceId: String(sequence),
+    type: 'serie',
+    title: `Result ${sequence}`,
+    posterUrl: null,
+    year: 2024,
+    synopsis: 'Sinopsis de resultado.',
     ...overrides,
   };
 }
