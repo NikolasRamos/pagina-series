@@ -141,7 +141,9 @@ describe('SearchDialog', () => {
     await typeQuery('frieren');
 
     expect(
-      await screen.findByText('Sin conexión con los servicios de búsqueda. Revisá tu internet.'),
+      await screen.findByText(
+        'No pudimos conectar con el buscador. Revisá tu internet o probá de nuevo en unos minutos.',
+      ),
     ).toBeInTheDocument();
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Reintentar' }));

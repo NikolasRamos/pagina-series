@@ -31,7 +31,7 @@ function describeSearchError(error: unknown): string {
   if (error instanceof SearchServiceError) {
     switch (error.code) {
       case 'NETWORK':
-        return 'Sin conexión con los servicios de búsqueda. Revisá tu internet.';
+        return 'No pudimos conectar con el buscador. Revisá tu internet o probá de nuevo en unos minutos.';
       case 'TMDB_ERROR':
         return 'TMDB no respondió bien. Probá de nuevo en unos segundos.';
       case 'ANILIST_ERROR':
@@ -311,7 +311,7 @@ export function SearchDialog({
             </div>
           ) : null}
 
-          {results.length > 0 ? (
+          {searchState === 'idle' && results.length > 0 ? (
             <ul className="space-y-2.5">
               {results.map((result) => {
                 const isAdded = addedKeys.has(result.key);

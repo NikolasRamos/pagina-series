@@ -101,7 +101,7 @@ export function Dashboard({ user, searchService, onLogout }: DashboardProps) {
 
       <AppHeader user={user} onLogout={onLogout} onOpenSearch={handleOpenSearch} />
 
-      <div className="relative mx-auto flex w-full max-w-[1500px] gap-8 px-4 pb-16 pt-6 lg:px-8">
+      <div className="relative mx-auto flex w-full max-w-[1500px] flex-col gap-6 px-4 pb-16 pt-6 lg:flex-row lg:gap-8 lg:px-8">
         <FolderSidebar
           folders={folders}
           media={media}

@@ -133,7 +133,7 @@ export function FolderSidebar({
   if (!isDesktop) {
     return (
       <>
-        <div className="scrollbar-thin -mx-4 overflow-x-auto px-4 pb-1 lg:hidden">
+        <div className="scrollbar-thin -mx-4 w-full overflow-x-auto px-4 pb-1 lg:hidden">
           <div className="flex items-center gap-2">
             <button
               type="button"
