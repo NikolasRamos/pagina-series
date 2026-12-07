@@ -1,0 +1,132 @@
+import { describe, expect, it } from 'vitest';
+
+import { countMediaForView, filterMedia, sortMediaByActivity } from '../lib/filter';
+import type { LibraryFilters, LibraryView } from '../types';
+import { makeMediaItem, makeProgress, makeSeason } from '../test/factories';
+
+const DEFAULT_FILTERS: LibraryFilters = { type: 'all', status: 'all', query: '' };
+
+const ALL_VIEW: LibraryView = { kind: 'all' };
+const UNFILED_VIEW: LibraryView = { kind: 'unfiled' };
+const FOLDER_VIEW: LibraryView = { kind: 'folder', folderId: 'folder-a' };
+
+const pendingSerie = makeMediaItem({
+  id: 'pending-serie',
+  title: 'Dark',
+  type: 'serie',
+  folderId: null,
+});
+const watchingAnime = makeMediaItem({
+  id: 'watching-anime',
+  title: 'Frieren',
+  type: 'anime',
+  folderId: 'folder-a',
+  seasons: [makeSeason(1, 4)],
+  progress: makeProgress({ 1: [1] }),
+});
+const completedAnime = makeMediaItem({
+  id: 'completed-anime',
+  title: 'Jujutsu Kaisen',
+  type: 'anime',
+  folderId: 'folder-a',
+  seasons: [makeSeason(1, 2)],
+  progress: makeProgress({ 1: [1, 2] }),
+});
+
+const ITEMS = [pendingSerie, watchingAnime, completedAnime];
+
+describe('filterMedia · vista', () => {
+  it('"Todas" incluye todos los títulos', () => {
+    expect(filterMedia(ITEMS, ALL_VIEW, DEFAULT_FILTERS)).toHaveLength(3);
+  });
+
+  it('"Sin carpeta" solo incluye títulos sin carpeta', () => {
+    const result = filterMedia(ITEMS, UNFILED_VIEW, DEFAULT_FILTERS);
+
+    expect(result.map((item) => item.id)).toEqual(['pending-serie']);
+  });
+
+  it('una carpeta solo incluye sus títulos', () => {
+    const result = filterMedia(ITEMS, FOLDER_VIEW, DEFAULT_FILTERS);
+
+    expect(result.map((item) => item.id)).toEqual(['watching-anime', 'completed-anime']);
+  });
+});
+
+describe('filterMedia · filtros combinables', () => {
+  it('filtra por tipo anime', () => {
+    const result = filterMedia(ITEMS, ALL_VIEW, { ...DEFAULT_FILTERS, type: 'anime' });
+
+    expect(result.map((item) => item.id)).toEqual(['watching-anime', 'completed-anime']);
+  });
+
+  it('filtra por estado completadas', () => {
+    const result = filterMedia(ITEMS, ALL_VIEW, { ...DEFAULT_FILTERS, status: 'completed' });
+
+    expect(result.map((item) => item.id)).toEqual(['completed-anime']);
+  });
+
+  it('filtra por estado pendientes', () => {
+    const result = filterMedia(ITEMS, ALL_VIEW, { ...DEFAULT_FILTERS, status: 'pending' });
+
+    expect(result.map((item) => item.id)).toEqual(['pending-serie']);
+  });
+
+  it('filtra por estado viendo', () => {
+    const result = filterMedia(ITEMS, ALL_VIEW, { ...DEFAULT_FILTERS, status: 'watching' });
+
+    expect(result.map((item) => item.id)).toEqual(['watching-anime']);
+  });
+
+  it('busca por título sin distinguir mayúsculas ni espacios extra', () => {
+    const result = filterMedia(ITEMS, ALL_VIEW, { ...DEFAULT_FILTERS, query: '  jUjUtSu  ' });
+
+    expect(result.map((item) => item.id)).toEqual(['completed-anime']);
+  });
+
+  it('combina vista, tipo, estado y búsqueda', () => {
+    const result = filterMedia(ITEMS, FOLDER_VIEW, {
+      type: 'anime',
+      status: 'watching',
+      query: 'frie',
+    });
+
+    expect(result.map((item) => item.id)).toEqual(['watching-anime']);
+  });
+
+  it('devuelve vacío cuando nada coincide', () => {
+    expect(filterMedia(ITEMS, ALL_VIEW, { ...DEFAULT_FILTERS, query: 'no existe' })).toEqual([]);
+  });
+});
+
+describe('countMediaForView', () => {
+  it('cuenta todos los títulos', () => {
+    expect(countMediaForView(ITEMS, ALL_VIEW)).toBe(3);
+  });
+
+  it('cuenta títulos sin carpeta', () => {
+    expect(countMediaForView(ITEMS, UNFILED_VIEW)).toBe(1);
+  });
+
+  it('cuenta títulos de una carpeta', () => {
+    expect(countMediaForView(ITEMS, FOLDER_VIEW)).toBe(2);
+  });
+});
+
+describe('sortMediaByActivity', () => {
+  it('ordena por última actividad descendente', () => {
+    const older = makeMediaItem({ id: 'older', updatedAt: '2026-01-01T00:00:00.000Z' });
+    const newer = makeMediaItem({ id: 'newer', updatedAt: '2026-02-01T00:00:00.000Z' });
+
+    expect(sortMediaByActivity([older, newer]).map((item) => item.id)).toEqual(['newer', 'older']);
+  });
+
+  it('no muta el arreglo original', () => {
+    const items = [pendingSerie, watchingAnime];
+    const snapshot = [...items];
+
+    sortMediaByActivity(items);
+
+    expect(items).toEqual(snapshot);
+  });
+});
