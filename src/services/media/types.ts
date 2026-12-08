@@ -25,8 +25,9 @@ export class MediaRepositoryError extends Error {
 }
 
 /**
- * Contrato de persistencia. La implementación local usa localStorage aislado
- * por userId; una implementación Supabase puede reemplazarla sin tocar la UI.
+ * Contrato de persistencia. `userId` es el id del perfil local. La
+ * implementación actual usa SQLite; otra (Supabase, sync) puede reemplazarla
+ * sin tocar la UI.
  */
 export interface MediaRepository {
   listFolders(userId: string): Promise<Folder[]>;

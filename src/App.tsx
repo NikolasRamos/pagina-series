@@ -1,55 +1,110 @@
-import { AuthScreen } from './components/auth/AuthScreen';
+import { RefreshCw } from 'lucide-react';
+import { useEffect, useState } from 'react';
+
 import { Dashboard } from './components/layout/Dashboard';
+import { ProfileGate } from './components/profiles/ProfileGate';
+import { ProfilesDialog } from './components/profiles/ProfilesDialog';
+import { Button } from './components/ui/Button';
 import { SplashScreen } from './components/ui/Feedback';
-import { AuthProvider, useAuth } from './context/AuthContext';
 import { LibraryProvider } from './context/LibraryContext';
-import {
-  authService as defaultAuthService,
-  mediaRepository as defaultMediaRepository,
-  searchService as defaultSearchService,
-} from './services';
-import type { AuthService } from './services/auth';
-import type { MediaRepository } from './services/media';
-import type { MediaSearchService } from './services/search';
+import { ProfilesProvider, useProfiles } from './context/ProfilesContext';
+import type { AppServices } from './services';
 
 interface AppProps {
-  authService?: AuthService;
-  mediaRepository?: MediaRepository;
-  searchService?: MediaSearchService;
+  services: AppServices;
 }
 
-function AuthenticatedApp({
-  mediaRepository,
-  searchService,
-}: {
-  mediaRepository: MediaRepository;
-  searchService: MediaSearchService;
-}) {
-  const { status, session, logout } = useAuth();
+function ProfileApp({ services }: AppProps) {
+  const {
+    status,
+    profiles,
+    activeProfile,
+    loadError,
+    reload,
+    createProfile,
+    selectProfile,
+    renameProfile,
+    deleteProfile,
+  } = useProfiles();
+  const [profilesOpen, setProfilesOpen] = useState(false);
+  const [dataRevision, setDataRevision] = useState(0);
+
+  useEffect(() => {
+    if (activeProfile === null) {
+      setProfilesOpen(false);
+    }
+  }, [activeProfile]);
 
   if (status === 'loading') {
     return <SplashScreen />;
   }
 
-  if (session === null) {
-    return <AuthScreen />;
+  if (loadError !== null) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-surface-950 px-4">
+        <div className="surface-panel max-w-md space-y-4 p-6 text-center">
+          <h1 className="text-lg font-semibold text-white">No pudimos abrir tu biblioteca</h1>
+          <p role="alert" className="text-sm text-rose-200">
+            {loadError}
+          </p>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              void reload();
+            }}
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden />
+            Reintentar
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (activeProfile === null) {
+    return <ProfileGate profiles={profiles} onCreate={createProfile} onSelect={selectProfile} />;
   }
 
   return (
-    <LibraryProvider userId={session.user.id} repository={mediaRepository}>
-      <Dashboard user={session.user} searchService={searchService} onLogout={logout} />
-    </LibraryProvider>
+    <>
+      <LibraryProvider
+        key={`${activeProfile.id}:${dataRevision}`}
+        userId={activeProfile.id}
+        repository={services.media}
+      >
+        <Dashboard
+          profile={activeProfile}
+          searchService={services.search}
+          onOpenProfiles={() => setProfilesOpen(true)}
+        />
+      </LibraryProvider>
+
+      <ProfilesDialog
+        open={profilesOpen}
+        onClose={() => setProfilesOpen(false)}
+        profiles={profiles}
+        activeProfileId={activeProfile.id}
+        backup={services.backup}
+        onCreate={createProfile}
+        onSelect={async (profileId) => {
+          await selectProfile(profileId);
+          setDataRevision((current) => current + 1);
+        }}
+        onRename={renameProfile}
+        onDelete={deleteProfile}
+        onImported={async () => {
+          await reload();
+          setDataRevision((current) => current + 1);
+        }}
+      />
+    </>
   );
 }
 
-export default function App({
-  authService = defaultAuthService,
-  mediaRepository = defaultMediaRepository,
-  searchService = defaultSearchService,
-}: AppProps = {}) {
+export default function App({ services }: AppProps) {
   return (
-    <AuthProvider authService={authService}>
-      <AuthenticatedApp mediaRepository={mediaRepository} searchService={searchService} />
-    </AuthProvider>
+    <ProfilesProvider service={services.profiles}>
+      <ProfileApp services={services} />
+    </ProfilesProvider>
   );
 }

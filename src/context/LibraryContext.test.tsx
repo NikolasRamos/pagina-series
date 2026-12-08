@@ -2,22 +2,26 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createLocalMediaRepository, type MediaRepository } from '../services/media';
+import type { MediaRepository } from '../services/media';
 import { makeMediaDraft, makeSeason } from '../test/factories';
+import { createTestServices } from '../test/services';
 import { LibraryProvider, useLibrary } from './LibraryContext';
 
-const USER = 'user-a';
-
 let repository: MediaRepository;
+let userId: string;
 
-beforeEach(() => {
-  repository = createLocalMediaRepository({ now: () => '2026-01-01T00:00:00.000Z' });
+beforeEach(async () => {
+  const created = await createTestServices({
+    now: () => '2026-01-01T00:00:00.000Z',
+  });
+  repository = created.services.media;
+  userId = (await created.services.profiles.createProfile({ name: 'Nikolas' })).id;
 });
 
 function createWrapper(repo: MediaRepository = repository) {
   return function Wrapper({ children }: { children: ReactNode }) {
     return (
-      <LibraryProvider userId={USER} repository={repo}>
+      <LibraryProvider userId={userId} repository={repo}>
         {children}
       </LibraryProvider>
     );
@@ -35,9 +39,9 @@ async function renderLibrary(repo: MediaRepository = repository) {
 }
 
 describe('LibraryProvider', () => {
-  it('carga carpetas y títulos del usuario', async () => {
-    await repository.createFolder(USER, { name: 'Animes' });
-    await repository.addMedia(USER, makeMediaDraft({ title: 'Frieren' }));
+  it('carga carpetas y títulos del perfil', async () => {
+    await repository.createFolder(userId, { name: 'Animes' });
+    await repository.addMedia(userId, makeMediaDraft({ title: 'Frieren' }));
 
     const { result } = await renderLibrary();
 
@@ -68,7 +72,7 @@ describe('LibraryProvider', () => {
 
   it('alterna un capítulo sin recargar todo', async () => {
     const item = await repository.addMedia(
-      USER,
+      userId,
       makeMediaDraft({ seasons: [makeSeason(1, 3)] }),
     );
     const { result } = await renderLibrary();
@@ -84,7 +88,7 @@ describe('LibraryProvider', () => {
 
   it('marca y desmarca la serie completa', async () => {
     const item = await repository.addMedia(
-      USER,
+      userId,
       makeMediaDraft({ seasons: [makeSeason(1, 2)] }),
     );
     const { result } = await renderLibrary();
@@ -103,8 +107,8 @@ describe('LibraryProvider', () => {
   });
 
   it('mueve un título de carpeta y actualiza el estado', async () => {
-    const folder = await repository.createFolder(USER, { name: 'Terminadas' });
-    const item = await repository.addMedia(USER, makeMediaDraft());
+    const folder = await repository.createFolder(userId, { name: 'Terminadas' });
+    const item = await repository.addMedia(userId, makeMediaDraft());
     const { result } = await renderLibrary();
 
     await act(async () => {
@@ -115,7 +119,7 @@ describe('LibraryProvider', () => {
   });
 
   it('elimina un título del estado', async () => {
-    const item = await repository.addMedia(USER, makeMediaDraft());
+    const item = await repository.addMedia(userId, makeMediaDraft());
     const { result } = await renderLibrary();
 
     await act(async () => {
@@ -126,8 +130,8 @@ describe('LibraryProvider', () => {
   });
 
   it('al eliminar una carpeta deja sus títulos sin carpeta', async () => {
-    const folder = await repository.createFolder(USER, { name: 'Animes' });
-    await repository.addMedia(USER, { ...makeMediaDraft(), folderId: folder.id });
+    const folder = await repository.createFolder(userId, { name: 'Animes' });
+    await repository.addMedia(userId, { ...makeMediaDraft(), folderId: folder.id });
     const { result } = await renderLibrary();
 
     await act(async () => {
@@ -140,7 +144,7 @@ describe('LibraryProvider', () => {
 
   it('expone un error de carga si el repositorio falla', async () => {
     const failing: MediaRepository = {
-      ...createLocalMediaRepository(),
+      ...repository,
       listFolders: vi.fn().mockRejectedValue(new Error('boom')),
     };
 
@@ -156,7 +160,7 @@ describe('LibraryProvider', () => {
       .mockRejectedValueOnce(new Error('boom'))
       .mockResolvedValueOnce([]);
     const flaky: MediaRepository = {
-      ...createLocalMediaRepository(),
+      ...repository,
       listFolders,
     };
 

@@ -1,12 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { createMemoryStorage, type SqliteDatabase } from '../db';
+import { createSqliteProfileService } from '../profiles';
 import { makeMediaDraft, makeSeason } from '../../test/factories';
-import type { AddMediaInput } from './types';
-import { createLocalMediaRepository } from './localMediaRepository';
+import { openTestDatabase } from '../../test/services';
+import { createSqliteMediaRepository } from './sqliteMediaRepository';
 import { MediaRepositoryError, type MediaRepository } from './types';
+import type { AddMediaInput } from './types';
 
-const USER_A = 'user_a';
-const USER_B = 'user_b';
+let USER_A = '';
+let USER_B = '';
 
 function mediaInput(overrides: Partial<AddMediaInput> = {}): AddMediaInput {
   return makeMediaDraft(overrides);
@@ -19,18 +22,23 @@ async function expectRepoError(
   await expect(promise).rejects.toMatchObject({ code });
 }
 
-describe('localMediaRepository · carpetas', () => {
-  let repo: MediaRepository;
-  let tick: number;
+function deterministicNow(): () => string {
+  let tick = 0;
+  return () => `2026-01-01T00:00:${String(tick++).padStart(2, '0')}.000Z`;
+}
 
-  beforeEach(() => {
-    tick = 0;
-    repo = createLocalMediaRepository({
-      now: () => `2026-01-01T00:00:${String(tick++).padStart(2, '0')}.000Z`,
-    });
+describe('sqliteMediaRepository · carpetas', () => {
+  let repo: MediaRepository;
+
+  beforeEach(async () => {
+    const database = await openTestDatabase();
+    const profiles = createSqliteProfileService(database);
+    USER_A = (await profiles.createProfile({ name: 'Perfil A' })).id;
+    USER_B = (await profiles.createProfile({ name: 'Perfil B' })).id;
+    repo = createSqliteMediaRepository(database, { now: deterministicNow() });
   });
 
-  it('crea una carpeta con el nombre normalizado y asociada al usuario', async () => {
+  it('crea una carpeta con el nombre normalizado y asociada al perfil', async () => {
     const folder = await repo.createFolder(USER_A, { name: '  Animes 2026  ' });
 
     expect(folder.name).toBe('Animes 2026');
@@ -49,7 +57,7 @@ describe('localMediaRepository · carpetas', () => {
     await expectRepoError(repo.createFolder(USER_A, { name: 'terminadas' }), 'DUPLICATE');
   });
 
-  it('permite el mismo nombre de carpeta en usuarios distintos', async () => {
+  it('permite el mismo nombre de carpeta en perfiles distintos', async () => {
     await repo.createFolder(USER_A, { name: 'Terminadas' });
 
     await expect(repo.createFolder(USER_B, { name: 'Terminadas' })).resolves.toMatchObject({
@@ -81,7 +89,7 @@ describe('localMediaRepository · carpetas', () => {
     });
   });
 
-  it('no permite renombrar ni eliminar carpetas de otro usuario', async () => {
+  it('no permite renombrar ni eliminar carpetas de otro perfil', async () => {
     const folder = await repo.createFolder(USER_A, { name: 'Privada' });
 
     await expectRepoError(repo.renameFolder(USER_B, folder.id, 'Hackeada'), 'NOT_FOUND');
@@ -104,7 +112,7 @@ describe('localMediaRepository · carpetas', () => {
     await expect(repo.listFolders(USER_A)).resolves.toHaveLength(1);
   });
 
-  it('aísla las carpetas por usuario', async () => {
+  it('aísla las carpetas por perfil', async () => {
     await repo.createFolder(USER_A, { name: 'De A' });
     await repo.createFolder(USER_B, { name: 'De B' });
 
@@ -113,15 +121,15 @@ describe('localMediaRepository · carpetas', () => {
   });
 });
 
-describe('localMediaRepository · títulos y progreso', () => {
+describe('sqliteMediaRepository · títulos y progreso', () => {
   let repo: MediaRepository;
-  let tick: number;
 
-  beforeEach(() => {
-    tick = 0;
-    repo = createLocalMediaRepository({
-      now: () => `2026-01-01T00:00:${String(tick++).padStart(2, '0')}.000Z`,
-    });
+  beforeEach(async () => {
+    const database = await openTestDatabase();
+    const profiles = createSqliteProfileService(database);
+    USER_A = (await profiles.createProfile({ name: 'Perfil A' })).id;
+    USER_B = (await profiles.createProfile({ name: 'Perfil B' })).id;
+    repo = createSqliteMediaRepository(database, { now: deterministicNow() });
   });
 
   it('agrega un título con progreso vacío y sin carpeta por defecto', async () => {
@@ -147,7 +155,7 @@ describe('localMediaRepository · títulos y progreso', () => {
     expect(item.folderId).toBe(folder.id);
   });
 
-  it('rechaza carpetas que no pertenecen al usuario', async () => {
+  it('rechaza carpetas que no pertenecen al perfil', async () => {
     const foreignFolder = await repo.createFolder(USER_B, { name: 'Ajena' });
 
     await expectRepoError(
@@ -156,10 +164,7 @@ describe('localMediaRepository · títulos y progreso', () => {
     );
 
     const own = await repo.addMedia(USER_A, mediaInput());
-    await expectRepoError(
-      repo.moveMedia(USER_A, own.id, foreignFolder.id),
-      'INVALID_FOLDER',
-    );
+    await expectRepoError(repo.moveMedia(USER_A, own.id, foreignFolder.id), 'INVALID_FOLDER');
   });
 
   it('rechaza títulos duplicados de la misma fuente', async () => {
@@ -202,7 +207,7 @@ describe('localMediaRepository · títulos y progreso', () => {
     );
   });
 
-  it('permite al mismo título en usuarios distintos', async () => {
+  it('permite al mismo título en perfiles distintos', async () => {
     await repo.addMedia(USER_A, mediaInput({ source: 'tmdb', sourceId: '7' }));
 
     await expect(
@@ -210,7 +215,7 @@ describe('localMediaRepository · títulos y progreso', () => {
     ).resolves.toMatchObject({ userId: USER_B });
   });
 
-  it('aísla los títulos por usuario', async () => {
+  it('aísla los títulos por perfil', async () => {
     const item = await repo.addMedia(USER_A, mediaInput({ title: 'Solo de A' }));
 
     await expect(repo.listMedia(USER_B)).resolves.toEqual([]);
@@ -311,18 +316,26 @@ describe('localMediaRepository · títulos y progreso', () => {
     expect(cleared.progress).toEqual([]);
   });
 
-  it('persiste los datos entre instancias', async () => {
-    const item = await repo.addMedia(USER_A, mediaInput({ title: 'Persistente' }));
-    await repo.toggleEpisode(USER_A, item.id, 1, 1);
+  it('persiste los datos en el archivo SQLite entre instancias', async () => {
+    const storage = createMemoryStorage();
+    const firstDb = await openTestDatabase(storage);
+    const firstProfiles = createSqliteProfileService(firstDb);
+    const firstUser = (await firstProfiles.createProfile({ name: 'Persistente' })).id;
+    const firstRepo = createSqliteMediaRepository(firstDb, { now: deterministicNow() });
+    const item = await firstRepo.addMedia(firstUser, mediaInput({ title: 'Persistente' }));
+    await firstRepo.toggleEpisode(firstUser, item.id, 1, 1);
+    firstDb.close();
 
-    const reloaded = createLocalMediaRepository();
+    const secondDb: SqliteDatabase = await openTestDatabase(storage);
+    const reloaded = createSqliteMediaRepository(secondDb);
 
-    await expect(reloaded.listMedia(USER_A)).resolves.toMatchObject([
+    await expect(reloaded.listMedia(firstUser)).resolves.toMatchObject([
       { title: 'Persistente', progress: [{ seasonNumber: 1, watchedEpisodes: [1] }] },
     ]);
+    secondDb.close();
   });
 
-  it('no filtra datos de un usuario en la sesión de otro', async () => {
+  it('no filtra datos de un perfil en la sesión de otro', async () => {
     const item = await repo.addMedia(USER_A, mediaInput({ title: 'Secreto de A' }));
     await repo.toggleEpisode(USER_A, item.id, 1, 1);
 

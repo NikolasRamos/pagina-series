@@ -5,15 +5,17 @@ export type MediaSource = 'tmdb' | 'anilist';
 /** Estado derivado del progreso, nunca se guarda en disco. */
 export type MediaStatus = 'pending' | 'watching' | 'completed';
 
-export interface User {
+/** Perfil local: sólo un nombre, sin credenciales ni servidor. */
+export interface Profile {
   id: string;
-  email: string;
-  username: string;
+  name: string;
   createdAt: string;
+  updatedAt: string;
 }
 
 export interface Folder {
   id: string;
+  /** Id del perfil dueño de la carpeta. */
   userId: string;
   name: string;
   createdAt: string;
@@ -40,6 +42,7 @@ export interface ProgressSummary {
 
 export interface MediaItem {
   id: string;
+  /** Id del perfil dueño del título. */
   userId: string;
   source: MediaSource;
   sourceId: string;
@@ -83,12 +86,3 @@ export interface LibraryFilters {
 }
 
 export type LibraryView = { kind: 'all' } | { kind: 'unfiled' } | { kind: 'folder'; folderId: string };
-
-export interface UserCredentials {
-  email: string;
-  password: string;
-}
-
-export interface RegisterInput extends UserCredentials {
-  username: string;
-}

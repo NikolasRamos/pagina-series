@@ -1,16 +1,16 @@
-import { LogOut, Plus, Tv } from 'lucide-react';
+import { Plus, Tv, Users } from 'lucide-react';
 
-import type { User } from '../../types';
+import type { Profile } from '../../types';
 import { Button } from '../ui/Button';
 
 interface AppHeaderProps {
-  user: User;
-  onLogout: () => void | Promise<void>;
+  profile: Profile;
+  onOpenProfiles: () => void;
   onOpenSearch: () => void;
 }
 
-export function AppHeader({ user, onLogout, onOpenSearch }: AppHeaderProps) {
-  const initial = user.username.slice(0, 1).toUpperCase();
+export function AppHeader({ profile, onOpenProfiles, onOpenSearch }: AppHeaderProps) {
+  const initial = profile.name.slice(0, 1).toUpperCase();
 
   return (
     <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-surface-900/85 backdrop-blur-xl">
@@ -22,7 +22,7 @@ export function AppHeader({ user, onLogout, onOpenSearch }: AppHeaderProps) {
           <div className="min-w-0">
             <p className="truncate text-base font-semibold tracking-tight text-white">SerieLog</p>
             <p className="hidden text-[11px] text-zinc-500 sm:block">
-              Series y animes, en un solo lugar
+              Series, animes y películas en un solo lugar
             </p>
           </div>
         </div>
@@ -33,28 +33,23 @@ export function AppHeader({ user, onLogout, onOpenSearch }: AppHeaderProps) {
             <span className="hidden sm:inline">Agregar título</span>
           </Button>
 
-          <div className="flex min-w-0 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] py-1.5 pl-1.5 pr-3">
+          <button
+            type="button"
+            onClick={onOpenProfiles}
+            aria-label={`Perfiles, activo: ${profile.name}`}
+            className="focus-ring flex min-w-0 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] py-1.5 pl-1.5 pr-3 transition hover:border-white/20 hover:bg-white/[0.06]"
+          >
             <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-brand-500/20 text-xs font-bold text-brand-200">
               {initial}
             </span>
-            <div className="hidden min-w-0 sm:block">
-              <p className="max-w-[140px] truncate text-xs font-semibold text-zinc-200">
-                {user.username}
-              </p>
-              <p className="max-w-[140px] truncate text-[10px] text-zinc-500">{user.email}</p>
-            </div>
-          </div>
-
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Cerrar sesión"
-            onClick={() => {
-              void onLogout();
-            }}
-          >
-            <LogOut className="h-4 w-4" aria-hidden />
-          </Button>
+            <span className="hidden min-w-0 sm:block">
+              <span className="block max-w-[140px] truncate text-xs font-semibold text-zinc-200">
+                {profile.name}
+              </span>
+              <span className="block text-[10px] text-zinc-500">Perfil local</span>
+            </span>
+            <Users className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden />
+          </button>
         </div>
       </div>
     </header>

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLibrary } from '../../context/LibraryContext';
 import { DEFAULT_LIBRARY_FILTERS, filterMedia, sortMediaByActivity } from '../../lib/filter';
 import type { MediaSearchService } from '../../services/search';
-import type { LibraryFilters, LibraryView, MediaItem, User } from '../../types';
+import type { LibraryFilters, LibraryView, MediaItem, Profile } from '../../types';
 import { AppHeader } from '../layout/AppHeader';
 import { FolderSidebar } from '../layout/FolderSidebar';
 import { FilterBar } from '../media/FilterBar';
@@ -14,9 +14,9 @@ import { SearchDialog } from '../search/SearchDialog';
 import { Button } from '../ui/Button';
 
 interface DashboardProps {
-  user: User;
+  profile: Profile;
   searchService: MediaSearchService;
-  onLogout: () => void | Promise<void>;
+  onOpenProfiles: () => void;
 }
 
 function viewTitle(view: LibraryView, folders: { id: string; name: string }[]): string {
@@ -47,7 +47,7 @@ function LibrarySkeleton() {
   );
 }
 
-export function Dashboard({ user, searchService, onLogout }: DashboardProps) {
+export function Dashboard({ profile, searchService, onOpenProfiles }: DashboardProps) {
   const {
     folders,
     media,
@@ -99,7 +99,11 @@ export function Dashboard({ user, searchService, onLogout }: DashboardProps) {
         className="pointer-events-none fixed inset-x-0 top-0 h-[420px] bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.12),transparent_65%)]"
       />
 
-      <AppHeader user={user} onLogout={onLogout} onOpenSearch={handleOpenSearch} />
+      <AppHeader
+        profile={profile}
+        onOpenProfiles={onOpenProfiles}
+        onOpenSearch={handleOpenSearch}
+      />
 
       <div className="relative mx-auto flex w-full max-w-[1500px] flex-col gap-6 px-4 pb-16 pt-6 lg:flex-row lg:gap-8 lg:px-8">
         <FolderSidebar

@@ -1,4 +1,4 @@
-export { createLocalMediaRepository } from './localMediaRepository';
+export { createSqliteMediaRepository } from './sqliteMediaRepository';
 export { MediaRepositoryError } from './types';
 export type {
   AddMediaInput,
