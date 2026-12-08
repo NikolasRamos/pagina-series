@@ -3,49 +3,45 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LibraryProvider } from '../../context/LibraryContext';
-import { createLocalMediaRepository, type MediaRepository } from '../../services/media';
+import type { MediaRepository } from '../../services/media';
 import type { MediaSearchService } from '../../services/search';
-import type { User } from '../../types';
-import {
-  makeMediaDraft,
-  makeSearchResult,
-  makeSeason,
-  makeUser,
-} from '../../test/factories';
+import type { Profile } from '../../types';
+import { makeMediaDraft, makeSearchResult, makeSeason } from '../../test/factories';
 import { createMockSearchService } from '../../test/searchService';
+import { createTestServices } from '../../test/services';
 import { Dashboard } from './Dashboard';
 
-const USER_ID = 'user-dashboard';
-const USER: User = makeUser({
-  id: USER_ID,
-  username: 'nikolas',
-  email: 'nikolas@example.com',
-});
-
 let repository: MediaRepository;
+let profile: Profile;
+let userId: string;
 
-beforeEach(() => {
-  repository = createLocalMediaRepository({ now: () => '2026-01-01T00:00:00.000Z' });
+beforeEach(async () => {
+  const created = await createTestServices({
+    now: () => '2026-01-01T00:00:00.000Z',
+  });
+  repository = created.services.media;
+  profile = await created.services.profiles.createProfile({ name: 'Nikolas' });
+  userId = profile.id;
 });
 
 function renderDashboard({
   searchService = createMockSearchService(),
-  onLogout = vi.fn(),
+  onOpenProfiles = vi.fn(),
 }: {
   searchService?: MediaSearchService;
-  onLogout?: () => void | Promise<void>;
+  onOpenProfiles?: () => void;
 } = {}) {
   render(
-    <LibraryProvider userId={USER_ID} repository={repository}>
-      <Dashboard user={USER} searchService={searchService} onLogout={onLogout} />
+    <LibraryProvider userId={userId} repository={repository}>
+      <Dashboard profile={profile} searchService={searchService} onOpenProfiles={onOpenProfiles} />
     </LibraryProvider>,
   );
 
-  return { onLogout, searchService };
+  return { onOpenProfiles, searchService };
 }
 
 async function seedMedia(title: string, overrides: Parameters<typeof makeMediaDraft>[0] = {}) {
-  return repository.addMedia(USER_ID, makeMediaDraft({ title, ...overrides }));
+  return repository.addMedia(userId, makeMediaDraft({ title, ...overrides }));
 }
 
 describe('Dashboard', () => {
@@ -54,7 +50,7 @@ describe('Dashboard', () => {
       type: 'anime',
       seasons: [makeSeason(1, 4)],
     });
-    await repository.toggleEpisode(USER_ID, item.id, 1, 1);
+    await repository.toggleEpisode(userId, item.id, 1, 1);
     await seedMedia('Dark', { type: 'serie' });
 
     renderDashboard();
@@ -77,7 +73,7 @@ describe('Dashboard', () => {
       type: 'anime',
       seasons: [makeSeason(1, 2)],
     });
-    await repository.setAllWatched(USER_ID, anime.id, true);
+    await repository.setAllWatched(userId, anime.id, true);
     await seedMedia('Dark', { type: 'serie' });
 
     const user = userEvent.setup();
@@ -191,8 +187,8 @@ describe('Dashboard', () => {
   });
 
   it('navega a una carpeta y muestra solo sus títulos', async () => {
-    const folder = await repository.createFolder(USER_ID, { name: 'Animes 2026' });
-    await repository.addMedia(USER_ID, {
+    const folder = await repository.createFolder(userId, { name: 'Animes 2026' });
+    await repository.addMedia(userId, {
       ...makeMediaDraft({ title: 'Frieren', type: 'anime' }),
       folderId: folder.id,
     });
@@ -210,7 +206,7 @@ describe('Dashboard', () => {
   });
 
   it('busca en TMDB/AniList y agrega el título a una carpeta', async () => {
-    const folder = await repository.createFolder(USER_ID, { name: 'Animes 2026' });
+    const folder = await repository.createFolder(userId, { name: 'Animes 2026' });
     const result = makeSearchResult({
       key: 'anilist:154587',
       source: 'anilist',
@@ -245,7 +241,7 @@ describe('Dashboard', () => {
       await within(dialog).findByRole('button', { name: 'Frieren agregado' }),
     ).toBeInTheDocument();
 
-    expect(await repository.listMedia(USER_ID)).toMatchObject([
+    expect(await repository.listMedia(userId)).toMatchObject([
       { title: 'Frieren', folderId: folder.id },
     ]);
 
@@ -266,17 +262,19 @@ describe('Dashboard', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Sí, eliminar' }));
 
     expect(await screen.findByText('Tu lista está vacía')).toBeInTheDocument();
-    await expect(repository.listMedia(USER_ID)).resolves.toEqual([]);
+    await expect(repository.listMedia(userId)).resolves.toEqual([]);
   });
 
-  it('cierra sesión desde la barra superior', async () => {
-    const onLogout = vi.fn();
+  it('abre la gestión de perfiles desde la barra superior', async () => {
+    const onOpenProfiles = vi.fn();
     const user = userEvent.setup();
-    renderDashboard({ onLogout });
+    renderDashboard({ onOpenProfiles });
 
     await screen.findByText('Tu lista está vacía');
-    await user.click(screen.getByRole('button', { name: 'Cerrar sesión' }));
+    await user.click(
+      screen.getByRole('button', { name: `Perfiles, activo: ${profile.name}` }),
+    );
 
-    expect(onLogout).toHaveBeenCalledTimes(1);
+    expect(onOpenProfiles).toHaveBeenCalledTimes(1);
   });
 });

@@ -2,11 +2,10 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createLocalAuthService } from './services/auth';
-import { createLocalMediaRepository } from './services/media';
-import type { MediaRepository } from './services/media';
+import type { AppServices } from './services';
 import { makeMediaDraft, makeSearchResult } from './test/factories';
 import { createMockSearchService } from './test/searchService';
+import { createTestServices } from './test/services';
 import App from './App';
 
 const SEARCH_RESULT = makeSearchResult({
@@ -27,61 +26,51 @@ const MEDIA_DRAFT = makeMediaDraft({
   seasons: [{ number: 1, name: 'Temporada 1', episodeCount: 4, isSpecial: false }],
 });
 
-let repository: MediaRepository;
+let services: AppServices;
 
-beforeEach(() => {
-  repository = createLocalMediaRepository();
+beforeEach(async () => {
+  const created = await createTestServices({
+    now: () => '2026-01-01T00:00:00.000Z',
+  });
+  services = {
+    ...created.services,
+    search: createMockSearchService({
+      search: vi.fn().mockResolvedValue([SEARCH_RESULT]),
+      getDetails: vi.fn().mockResolvedValue(MEDIA_DRAFT),
+    }),
+  };
 });
 
 function renderApp() {
-  return render(
-    <App
-      authService={createLocalAuthService()}
-      mediaRepository={repository}
-      searchService={createMockSearchService({
-        search: vi.fn().mockResolvedValue([SEARCH_RESULT]),
-        getDetails: vi.fn().mockResolvedValue(MEDIA_DRAFT),
-      })}
-    />,
-  );
+  return render(<App services={services} />);
 }
 
 type User = ReturnType<typeof userEvent.setup>;
 
-async function register(user: User, account: { username: string; email: string }) {
-  await user.click(await screen.findByRole('tab', { name: 'Crear cuenta' }));
-  await user.type(await screen.findByLabelText('Nombre de usuario'), account.username);
-  await user.type(screen.getByLabelText('Email'), account.email);
-  await user.type(screen.getByLabelText('Contraseña'), 'secreta123');
-  await user.type(screen.getByLabelText('Confirmar contraseña'), 'secreta123');
-  await user.click(screen.getByRole('button', { name: 'Registrarme' }));
-
-  await screen.findByText('Tu lista está vacía');
-}
-
-async function login(user: User, email: string) {
-  await user.type(await screen.findByLabelText('Email'), email);
-  await user.type(screen.getByLabelText('Contraseña'), 'secreta123');
-  await user.click(screen.getByRole('button', { name: 'Ingresar' }));
-
+async function createProfile(user: User, name: string) {
+  await user.type(await screen.findByLabelText('Nombre del perfil'), name);
+  await user.click(screen.getByRole('button', { name: 'Crear perfil' }));
   await screen.findByRole('button', { name: 'Agregar título' });
 }
 
-async function logout(user: User) {
-  await user.click(await screen.findByRole('button', { name: 'Cerrar sesión' }));
-  await screen.findByRole('heading', { name: 'Iniciar sesión' });
+async function openProfiles(user: User, activeName: string) {
+  await user.click(
+    screen.getByRole('button', { name: `Perfiles, activo: ${activeName}` }),
+  );
+
+  return screen.getByRole('dialog', { name: 'Perfiles y backup' });
 }
 
 describe('App · integración', () => {
-  it('registra, guarda títulos con progreso y aísla los datos entre usuarios', async () => {
+  it('crea perfiles locales, guarda progreso y aísla los datos entre perfiles', async () => {
     const user = userEvent.setup();
     renderApp();
 
-    expect(await screen.findByRole('heading', { name: 'Iniciar sesión' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Creá tu perfil' })).toBeInTheDocument();
 
-    // Registro del primer usuario.
-    await register(user, { username: 'nikolas', email: 'nikolas@example.com' });
-    expect(screen.getByText('nikolas')).toBeInTheDocument();
+    // Primer perfil local, sin email ni contraseña.
+    await createProfile(user, 'Nikolas');
+    expect(screen.getByText('Nikolas')).toBeInTheDocument();
 
     // Crea una carpeta.
     await user.click(screen.getByRole('button', { name: 'Nueva carpeta' }));
@@ -92,7 +81,10 @@ describe('App · integración', () => {
     // Busca en AniList y agrega el título a la carpeta.
     await user.click(screen.getByRole('button', { name: 'Agregar título' }));
     const searchDialog = screen.getByRole('dialog', { name: 'Buscar y agregar' });
-    await user.type(within(searchDialog).getByLabelText('Buscar series, animes o películas'), 'frieren');
+    await user.type(
+      within(searchDialog).getByLabelText('Buscar series, animes o películas'),
+      'frieren',
+    );
 
     const folderSelect = within(searchDialog).getByLabelText('Guardar en');
     await user.selectOptions(
@@ -117,23 +109,23 @@ describe('App · integración', () => {
 
     expect(await screen.findByText('1/4')).toBeInTheDocument();
 
-    // Cierra sesión y registra a un segundo usuario: no debe ver nada del primero.
-    await logout(user);
-    await register(user, { username: 'otro', email: 'otro@example.com' });
+    // Crea un segundo perfil: no debe ver nada del primero.
+    const profilesDialog = await openProfiles(user, 'Nikolas');
+    await user.type(within(profilesDialog).getByLabelText('Nombre del perfil'), 'Otro');
+    await user.click(within(profilesDialog).getByRole('button', { name: 'Crear perfil' }));
 
-    expect(screen.getByText('Tu lista está vacía')).toBeInTheDocument();
+    expect(await screen.findByText('Tu lista está vacía')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Abrir Frieren' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Animes 2026' })).not.toBeInTheDocument();
 
-    // Vuelve a entrar como el primer usuario y recupera su biblioteca y progreso.
-    await logout(user);
-    await login(user, 'nikolas@example.com');
+    // Vuelve al primer perfil y recupera su biblioteca y progreso.
+    const secondDialog = await openProfiles(user, 'Otro');
+    await user.click(within(secondDialog).getByRole('button', { name: 'Entrar como Nikolas' }));
 
     expect(await screen.findByRole('button', { name: 'Abrir Frieren' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Animes 2026' })).toBeInTheDocument();
     expect(screen.getByText('1/4')).toBeInTheDocument();
 
-    // Y el progreso sigue intacto al abrir el detalle.
     await user.click(screen.getByRole('button', { name: 'Abrir Frieren' }));
     expect(
       await within(screen.getByRole('dialog', { name: 'Frieren' })).findByText('1 / 4 caps · 25%'),

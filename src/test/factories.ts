@@ -1,16 +1,16 @@
-import type { Folder, MediaDraft, MediaItem, SearchResult, Season, User } from '../types';
+import type { Folder, MediaDraft, MediaItem, Profile, SearchResult, Season } from '../types';
 
 let sequence = 0;
 
 const FIXED_DATE = '2026-01-01T00:00:00.000Z';
 
-export function makeUser(overrides: Partial<User> = {}): User {
+export function makeProfile(overrides: Partial<Profile> = {}): Profile {
   sequence += 1;
   return {
-    id: `user-${sequence}`,
-    email: `user${sequence}@example.com`,
-    username: `user${sequence}`,
+    id: `profile-${sequence}`,
+    name: `Perfil ${sequence}`,
     createdAt: FIXED_DATE,
+    updatedAt: FIXED_DATE,
     ...overrides,
   };
 }

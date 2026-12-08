@@ -1,12 +1,41 @@
-import { createLocalAuthService } from './auth';
-import { createLocalMediaRepository } from './media';
-import { createUnifiedSearchService } from './search';
+import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
 
-/** Composition root: único lugar que conoce las implementaciones concretas. */
-export const authService = createLocalAuthService();
+import { createBackupService, type BackupService } from './backup';
+import { SqliteDatabase, createIndexedDbStorage, type DatabaseStorage } from './db';
+import { createSqliteMediaRepository, type MediaRepository } from './media';
+import { createSqliteProfileService, type ProfileService } from './profiles';
+import { createUnifiedSearchService, type MediaSearchService } from './search';
 
-export const mediaRepository = createLocalMediaRepository();
+export interface AppServices {
+  profiles: ProfileService;
+  media: MediaRepository;
+  backup: BackupService;
+  search: MediaSearchService;
+}
 
-export const searchService = createUnifiedSearchService({
-  tmdbApiKey: import.meta.env.VITE_TMDB_API_KEY,
-});
+export interface CreateAppServicesOptions {
+  storage?: DatabaseStorage;
+  wasmBinary?: ArrayBuffer;
+}
+
+/**
+ * Composition root: único lugar que conoce las implementaciones concretas.
+ * Web persiste en IndexedDB; Electron reemplaza `storage` por un archivo vía IPC.
+ */
+export async function createAppServices(
+  options: CreateAppServicesOptions = {},
+): Promise<AppServices> {
+  const database = await SqliteDatabase.open({
+    storage: options.storage ?? createIndexedDbStorage(),
+    ...(options.wasmBinary === undefined ? { locateFile: () => wasmUrl } : { wasmBinary: options.wasmBinary }),
+  });
+
+  const profiles = createSqliteProfileService(database);
+  const media = createSqliteMediaRepository(database);
+  const backup = createBackupService({ database, profiles, media });
+  const search = createUnifiedSearchService({
+    tmdbApiKey: import.meta.env.VITE_TMDB_API_KEY,
+  });
+
+  return { profiles, media, backup, search };
+}
