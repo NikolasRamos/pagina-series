@@ -219,7 +219,12 @@ export function createLocalMediaRepository(
       const items = readMedia(userId);
 
       if (
-        items.some((item) => item.source === input.source && item.sourceId === input.sourceId)
+        items.some(
+          (item) =>
+            item.source === input.source &&
+            item.sourceId === input.sourceId &&
+            item.type === input.type,
+        )
       ) {
         throw new MediaRepositoryError('DUPLICATE', 'Ese título ya está en tu lista.');
       }

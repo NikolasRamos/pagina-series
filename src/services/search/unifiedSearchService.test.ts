@@ -5,12 +5,23 @@ import { createUnifiedSearchService } from './unifiedSearchService';
 
 const TMDB_RESULT = {
   id: 209867,
+  media_type: 'tv',
   name: 'Frieren',
   poster_path: '/frieren.jpg',
   first_air_date: '2023-09-29',
   overview: 'Una elfa maga.',
   genre_ids: [16],
   origin_country: ['JP'],
+};
+
+const TMDB_MOVIE_RESULT = {
+  id: 155,
+  media_type: 'movie',
+  title: 'El caballero oscuro',
+  poster_path: '/batman.jpg',
+  release_date: '2008-07-16',
+  overview: 'Batman contra el Joker.',
+  genre_ids: [28, 80],
 };
 
 const ANILIST_RESULT = {
@@ -28,6 +39,11 @@ const TMDB_DETAILS = {
   ...TMDB_RESULT,
   genres: [{ id: 16 }],
   seasons: [{ season_number: 1, name: 'Temporada 1', episode_count: 28 }],
+};
+
+const TMDB_MOVIE_DETAILS = {
+  ...TMDB_MOVIE_RESULT,
+  genres: [{ id: 28 }],
 };
 
 function createService(fetchImpl: typeof fetch, tmdbApiKey = 'test-key') {
@@ -57,6 +73,23 @@ describe('unifiedSearchService · search', () => {
     expect(results[0]).toMatchObject({ type: 'anime', source: 'tmdb' });
     expect(results[1]).toMatchObject({ type: 'anime', source: 'anilist' });
     expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('incluye películas de TMDB en la búsqueda combinada', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(jsonResponse({ results: [TMDB_RESULT, TMDB_MOVIE_RESULT] }))
+      .mockResolvedValueOnce(jsonResponse({ data: { Page: { media: [] } } }));
+    const service = createService(fetchMock);
+
+    const results = await service.search({ query: 'batman', source: 'all' });
+
+    expect(results.map((result) => result.type)).toEqual(['anime', 'movie']);
+    expect(results[1]).toMatchObject({
+      key: 'tmdb:movie:155',
+      title: 'El caballero oscuro',
+      year: 2008,
+    });
   });
 
   it('filtra solo AniList cuando se pide esa fuente', async () => {
@@ -147,11 +180,26 @@ describe('unifiedSearchService · getDetails', () => {
     const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse(TMDB_DETAILS));
     const service = createService(fetchMock);
 
-    const draft = await service.getDetails({ source: 'tmdb', sourceId: '209867' });
+    const draft = await service.getDetails({ source: 'tmdb', sourceId: '209867', type: 'anime' });
 
     expect(String(fetchMock.mock.calls[0]![0])).toContain('/tv/209867');
     expect(draft.seasons).toHaveLength(1);
     expect(draft.type).toBe('anime');
+  });
+
+  it('rutea a TMDB /movie para películas', async () => {
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(jsonResponse(TMDB_MOVIE_DETAILS));
+    const service = createService(fetchMock);
+
+    const draft = await service.getDetails({ source: 'tmdb', sourceId: '155', type: 'movie' });
+
+    expect(String(fetchMock.mock.calls[0]![0])).toContain('/movie/155');
+    expect(draft.seasons).toEqual([
+      { number: 1, name: 'Película', episodeCount: 1, isSpecial: false },
+    ]);
+    expect(draft.type).toBe('movie');
   });
 
   it('rutea a AniList según la fuente del resultado', async () => {
@@ -160,7 +208,7 @@ describe('unifiedSearchService · getDetails', () => {
       .mockResolvedValue(jsonResponse({ data: { Media: ANILIST_DETAILS } }));
     const service = createService(fetchMock);
 
-    const draft = await service.getDetails({ source: 'anilist', sourceId: '154587' });
+    const draft = await service.getDetails({ source: 'anilist', sourceId: '154587', type: 'anime' });
 
     expect(String(fetchMock.mock.calls[0]![0])).toBe('https://graphql.anilist.co');
     expect(draft).toMatchObject({ source: 'anilist', type: 'anime' });
@@ -171,7 +219,7 @@ describe('unifiedSearchService · getDetails', () => {
     const service = createService(fetchMock, '');
 
     await expect(
-      service.getDetails({ source: 'tmdb', sourceId: '209867' }),
+      service.getDetails({ source: 'tmdb', sourceId: '209867', type: 'serie' }),
     ).rejects.toMatchObject({ code: 'MISSING_API_KEY' });
     expect(fetchMock).not.toHaveBeenCalled();
   });

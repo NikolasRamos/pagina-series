@@ -5,6 +5,7 @@ import type { MediaSource, MediaStatus, MediaType } from '../../types';
 const TYPE_STYLES: Record<MediaType, string> = {
   anime: 'border-fuchsia-400/30 bg-fuchsia-500/15 text-fuchsia-200',
   serie: 'border-sky-400/30 bg-sky-500/15 text-sky-200',
+  movie: 'border-amber-400/30 bg-amber-500/15 text-amber-200',
 };
 
 const SOURCE_STYLES: Record<MediaSource, string> = {

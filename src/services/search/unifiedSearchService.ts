@@ -66,16 +66,18 @@ export function createUnifiedSearchService(
       return [];
     },
 
-    async getDetails(result: Pick<SearchResult, 'source' | 'sourceId'>): Promise<MediaDraft> {
+    async getDetails(
+      result: Pick<SearchResult, 'source' | 'sourceId' | 'type'>,
+    ): Promise<MediaDraft> {
       if (result.source === 'tmdb') {
         if (!tmdbEnabled) {
           throw new SearchServiceError(
             'MISSING_API_KEY',
-            'Configurá VITE_TMDB_API_KEY para agregar series de TMDB.',
+            'Configurá VITE_TMDB_API_KEY para agregar títulos de TMDB.',
           );
         }
 
-        return getTmdbDetails(result.sourceId, {
+        return getTmdbDetails(result, {
           apiKey: tmdbApiKey,
           fetchImpl,
           language,

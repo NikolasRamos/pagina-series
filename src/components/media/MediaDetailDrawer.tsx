@@ -207,6 +207,7 @@ export function MediaDetailDrawer({
   const progress = getMediaProgress(item);
   const status = getMediaStatus(item);
   const complete = isMediaComplete(item);
+  const isMovie = item.type === 'movie';
 
   async function run(key: string, action: () => Promise<unknown>): Promise<void> {
     setBusy(key);
@@ -292,8 +293,12 @@ export function MediaDetailDrawer({
                   {item.title}
                 </h2>
                 <p className="mt-1 text-xs text-zinc-400">
-                  {item.year ?? 'Sin año'} · {item.seasons.length}{' '}
-                  {item.seasons.length === 1 ? 'temporada' : 'temporadas'} · {progress.total} caps
+                  {item.year ?? 'Sin año'} ·{' '}
+                  {isMovie
+                    ? 'Película'
+                    : `${item.seasons.length} ${
+                        item.seasons.length === 1 ? 'temporada' : 'temporadas'
+                      } · ${progress.total} caps`}
                 </p>
                 <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-zinc-400">
                   {item.synopsis.length > 0 ? item.synopsis : 'Sin sinopsis disponible.'}
@@ -308,7 +313,9 @@ export function MediaDetailDrawer({
                 <div>
                   <h3 className="text-sm font-semibold text-white">Progreso total</h3>
                   <p className="mt-0.5 text-xs tabular-nums text-zinc-400">
-                    {progress.watched} / {progress.total} caps · {progress.percentage}%
+                    {isMovie
+                      ? `${complete ? 'Vista' : 'No vista'} · ${progress.percentage}%`
+                      : `${progress.watched} / ${progress.total} caps · ${progress.percentage}%`}
                   </p>
                 </div>
                 <Film className="h-5 w-5 text-zinc-600" aria-hidden />
@@ -324,7 +331,13 @@ export function MediaDetailDrawer({
                 }}
               >
                 {busy === 'all' ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}
-                {complete ? 'Desmarcar serie completa' : 'Marcar serie completa'}
+                {isMovie
+                  ? complete
+                    ? 'Desmarcar como vista'
+                    : 'Marcar como vista'
+                  : complete
+                    ? 'Desmarcar serie completa'
+                    : 'Marcar serie completa'}
               </Button>
             </section>
 
@@ -404,41 +417,43 @@ export function MediaDetailDrawer({
               </p>
             ) : null}
 
-            <section className="space-y-2">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-white">Temporadas</h3>
-                <span className="text-[11px] text-zinc-500">
-                  {item.seasons.length} en total
-                </span>
-              </div>
+            {!isMovie ? (
+              <section className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-semibold text-white">Temporadas</h3>
+                  <span className="text-[11px] text-zinc-500">
+                    {item.seasons.length} en total
+                  </span>
+                </div>
 
-              {item.seasons.length === 0 ? (
-                <p className="rounded-xl border border-white/10 bg-surface-900/60 px-3 py-4 text-center text-xs text-zinc-500">
-                  Este título no tiene temporadas cargadas.
-                </p>
-              ) : (
-                item.seasons.map((season) => (
-                  <SeasonSection
-                    key={season.number}
-                    season={season}
-                    item={item}
-                    expanded={expandedSeasons.has(season.number)}
-                    busy={busy !== null}
-                    onToggleExpanded={() => toggleSeason(season.number)}
-                    onToggleEpisode={(episode) => {
-                      void run(`ep-${season.number}-${episode}`, () =>
-                        onToggleEpisode(season.number, episode),
-                      );
-                    }}
-                    onSetSeasonWatched={(watched) => {
-                      void run(`season-${season.number}`, () =>
-                        onSetSeasonWatched(season.number, watched),
-                      );
-                    }}
-                  />
-                ))
-              )}
-            </section>
+                {item.seasons.length === 0 ? (
+                  <p className="rounded-xl border border-white/10 bg-surface-900/60 px-3 py-4 text-center text-xs text-zinc-500">
+                    Este título no tiene temporadas cargadas.
+                  </p>
+                ) : (
+                  item.seasons.map((season) => (
+                    <SeasonSection
+                      key={season.number}
+                      season={season}
+                      item={item}
+                      expanded={expandedSeasons.has(season.number)}
+                      busy={busy !== null}
+                      onToggleExpanded={() => toggleSeason(season.number)}
+                      onToggleEpisode={(episode) => {
+                        void run(`ep-${season.number}-${episode}`, () =>
+                          onToggleEpisode(season.number, episode),
+                        );
+                      }}
+                      onSetSeasonWatched={(watched) => {
+                        void run(`season-${season.number}`, () =>
+                          onSetSeasonWatched(season.number, watched),
+                        );
+                      }}
+                    />
+                  ))
+                )}
+              </section>
+            ) : null}
           </div>
         </div>
       </div>

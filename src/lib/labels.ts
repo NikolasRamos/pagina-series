@@ -3,6 +3,7 @@ import type { MediaSource, MediaStatus, MediaType } from '../types';
 export const TYPE_LABELS: Record<MediaType, string> = {
   anime: 'Anime',
   serie: 'Serie',
+  movie: 'Película',
 };
 
 export const STATUS_LABELS: Record<MediaStatus, string> = {

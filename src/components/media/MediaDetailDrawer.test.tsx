@@ -51,6 +51,50 @@ function renderDrawer({
   return { ...callbacks, dialog: screen.getByRole('dialog', { name: item.title }) };
 }
 
+const MOVIE = makeMediaItem({
+  id: 'media-dune',
+  title: 'Dune',
+  type: 'movie',
+  year: 2021,
+  synopsis: 'Paul Atreides en Arrakis.',
+  seasons: [makeSeason(1, 1, { name: 'Película' })],
+});
+
+describe('MediaDetailDrawer · películas', () => {
+  it('oculta las temporadas y muestra el estado como vista/no vista', () => {
+    const { dialog } = renderDrawer({ item: MOVIE });
+
+    expect(within(dialog).queryByRole('button', { name: 'Temporada 1' })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('heading', { name: 'Temporadas' })).not.toBeInTheDocument();
+    expect(within(dialog).getByText('2021 · Película')).toBeInTheDocument();
+    expect(within(dialog).getByText('No vista · 0%')).toBeInTheDocument();
+  });
+
+  it('marca la película como vista desde el botón principal', async () => {
+    const user = userEvent.setup();
+    const { onSetAllWatched, dialog } = renderDrawer({ item: MOVIE });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Marcar como vista' }));
+
+    await waitFor(() => {
+      expect(onSetAllWatched).toHaveBeenCalledWith(true);
+    });
+  });
+
+  it('desmarca una película ya vista', async () => {
+    const user = userEvent.setup();
+    const watched = makeMediaItem({ ...MOVIE, progress: makeProgress({ 1: [1] }) });
+    const { onSetAllWatched, dialog } = renderDrawer({ item: watched });
+
+    expect(within(dialog).getByText('Vista · 100%')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Desmarcar como vista' }));
+
+    await waitFor(() => {
+      expect(onSetAllWatched).toHaveBeenCalledWith(false);
+    });
+  });
+});
+
 describe('MediaDetailDrawer', () => {
   it('muestra el resumen y despliega la primera temporada', () => {
     const { dialog } = renderDrawer();

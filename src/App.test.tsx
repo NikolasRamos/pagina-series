@@ -92,7 +92,7 @@ describe('App · integración', () => {
     // Busca en AniList y agrega el título a la carpeta.
     await user.click(screen.getByRole('button', { name: 'Agregar título' }));
     const searchDialog = screen.getByRole('dialog', { name: 'Buscar y agregar' });
-    await user.type(within(searchDialog).getByLabelText('Buscar series o animes'), 'frieren');
+    await user.type(within(searchDialog).getByLabelText('Buscar series, animes o películas'), 'frieren');
 
     const folderSelect = within(searchDialog).getByLabelText('Guardar en');
     await user.selectOptions(
