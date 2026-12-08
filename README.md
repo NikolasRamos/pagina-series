@@ -116,11 +116,24 @@ En **Perfiles y backup** también se exporta un JSON con todos los perfiles, car
 
 ## Escritorio (Electron)
 
-La app ya está preparada para empaquetarse:
+La app corre también como aplicación de escritorio con el mismo código de React y SQLite:
 
-- `createAppServices()` es asíncrono y acepta un `DatabaseStorage`, así Electron puede inyectar un storage de archivo en vez de IndexedDB.
-- Toda la persistencia pasa por SQLite (`profiles`, `folders`, `media`, `app_state`), sin `localStorage`.
-- El próximo paso es agregar `electron/main.cjs` + `preload.cjs` con `contextBridge` e IPC para leer/escribir el archivo `.sqlite`, y configurar Vite con `base: './'`.
+- `electron/main.cjs` crea la ventana con `contextIsolation`, `sandbox` y `nodeIntegration: false`.
+- `electron/preload.cjs` expone sólo `window.serielog.storage.load/save` por IPC.
+- El renderer manda el archivo SQLite en base64 y el proceso principal lo guarda de forma atómica en `userData/serielog.sqlite` (`%APPDATA%/SerieLog` en Windows, `~/.config/SerieLog` en Linux, `~/Library/Application Support/SerieLog` en macOS).
+- En producción `dist/` se sirve con el protocolo propio `app://bundle`, no con `file://`. Eso permite que `sql.js` cargue su WASM con `fetch` y aplica una CSP estricta.
+- `src/services/db/electronStorage.ts` implementa `DatabaseStorage`; `createDefaultStorage()` lo detecta y, si no existe, cae a IndexedDB. La UI y los repositorios no cambian.
+- Vite usa `base: './'` para que los assets sean relativos.
+
+```bash
+npm install
+npm run electron:dev    # Vite + Electron con recarga
+npm run electron:start  # build de producción + Electron
+npm run electron:pack   # empaquetado sin instalador (release/)
+npm run electron:dist   # instalador para el sistema actual (NSIS / dmg / AppImage)
+```
+
+Para que `npm run electron:dev` funcione en Linux hacen falta las librerías gráficas que pide Electron (`libnss3`, `libgtk-3`, `libasound2`, entre otras); en Windows y macOS el instalador de npm ya trae todo. Los binarios y la carpeta `release/` no se versionan.
 
 ## Testing
 
@@ -128,6 +141,7 @@ La lógica de dominio y los servicios se desarrollaron con TDD. La suite cubre:
 
 - Motor de progreso, filtros, validación y fechas.
 - Capa SQLite: migraciones, transacciones, rollback y persistencia entre instancias.
+- Persistencia de escritorio: codificación base64 del archivo y detección del bridge de Electron.
 - Repositorios: perfiles, CRUD de carpetas/títulos, progreso, duplicados, cascadas y aislamiento.
 - Backup: export, import transaccional, validación de referencias y archivos inválidos.
 - Clientes TMDB/AniList y búsqueda unificada (normalización, errores, abort).
