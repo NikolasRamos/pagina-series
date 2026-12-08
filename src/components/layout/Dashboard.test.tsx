@@ -96,6 +96,25 @@ describe('Dashboard', () => {
     expect(await screen.findByText('Nada por acá')).toBeInTheDocument();
   });
 
+  it('muestra películas, su estado y las filtra por tipo', async () => {
+    await seedMedia('Dune', {
+      type: 'movie',
+      seasons: [makeSeason(1, 1, { name: 'Película' })],
+    });
+    await seedMedia('Dark', { type: 'serie' });
+
+    const user = userEvent.setup();
+    renderDashboard();
+    await screen.findByRole('button', { name: 'Abrir Dune' });
+
+    expect(screen.getByText('No vista')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Tipo: Películas' }));
+
+    expect(screen.getByRole('button', { name: 'Abrir Dune' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Abrir Dark' })).not.toBeInTheDocument();
+  });
+
   it('busca dentro de la lista local', async () => {
     await seedMedia('Frieren', { type: 'anime' });
     await seedMedia('Dark', { type: 'serie' });
@@ -218,7 +237,7 @@ describe('Dashboard', () => {
     await user.click(await screen.findByRole('button', { name: 'Agregar título' }));
     const dialog = screen.getByRole('dialog', { name: 'Buscar y agregar' });
 
-    await user.type(within(dialog).getByLabelText('Buscar series o animes'), 'frieren');
+    await user.type(within(dialog).getByLabelText('Buscar series, animes o películas'), 'frieren');
     await user.selectOptions(within(dialog).getByLabelText('Guardar en'), folder.id);
     await user.click(await within(dialog).findByRole('button', { name: 'Agregar Frieren' }));
 

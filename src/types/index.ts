@@ -1,4 +1,4 @@
-export type MediaType = 'anime' | 'serie';
+export type MediaType = 'anime' | 'serie' | 'movie';
 
 export type MediaSource = 'tmdb' | 'anilist';
 

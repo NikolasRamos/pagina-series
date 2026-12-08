@@ -13,6 +13,7 @@ interface MediaCardProps {
 export function MediaCard({ item, onOpen }: MediaCardProps) {
   const progress = getMediaProgress(item);
   const status = getMediaStatus(item);
+  const isMovie = item.type === 'movie';
 
   return (
     <button
@@ -52,7 +53,7 @@ export function MediaCard({ item, onOpen }: MediaCardProps) {
           <div className="flex items-center justify-between gap-2">
             <StatusBadge status={status} />
             <span className="text-[11px] font-semibold tabular-nums text-zinc-200">
-              {progress.watched}/{progress.total}
+              {isMovie ? (progress.watched > 0 ? 'Vista' : 'No vista') : `${progress.watched}/${progress.total}`}
             </span>
           </div>
           <ProgressBar watched={progress.watched} total={progress.total} />

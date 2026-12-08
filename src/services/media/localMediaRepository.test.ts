@@ -179,6 +179,29 @@ describe('localMediaRepository · títulos y progreso', () => {
     ).resolves.toMatchObject({ source: 'anilist' });
   });
 
+  it('permite el mismo id externo con distinto tipo', async () => {
+    await repo.addMedia(USER_A, mediaInput({ source: 'tmdb', sourceId: '42', type: 'serie' }));
+
+    await expect(
+      repo.addMedia(USER_A, mediaInput({ source: 'tmdb', sourceId: '42', type: 'movie' })),
+    ).resolves.toMatchObject({ type: 'movie' });
+  });
+
+  it('rechaza duplicados del mismo id, tipo y fuente aunque cambie el título', async () => {
+    await repo.addMedia(
+      USER_A,
+      mediaInput({ source: 'tmdb', sourceId: '42', type: 'serie', title: 'Original' }),
+    );
+
+    await expectRepoError(
+      repo.addMedia(
+        USER_A,
+        mediaInput({ source: 'tmdb', sourceId: '42', type: 'serie', title: 'Otro título' }),
+      ),
+      'DUPLICATE',
+    );
+  });
+
   it('permite al mismo título en usuarios distintos', async () => {
     await repo.addMedia(USER_A, mediaInput({ source: 'tmdb', sourceId: '7' }));
 

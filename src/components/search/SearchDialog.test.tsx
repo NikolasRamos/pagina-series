@@ -5,7 +5,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { SearchServiceError, type MediaSearchService } from '../../services/search';
 import type { AddMediaInput } from '../../services/media';
 import type { MediaItem } from '../../types';
-import { makeFolder, makeMediaDraft, makeMediaItem, makeSearchResult } from '../../test/factories';
+import {
+  makeFolder,
+  makeMediaDraft,
+  makeMediaItem,
+  makeSearchResult,
+  makeSeason,
+} from '../../test/factories';
 import { createMockSearchService } from '../../test/searchService';
 import { SearchDialog } from './SearchDialog';
 
@@ -17,6 +23,15 @@ const RESULT = makeSearchResult({
   type: 'anime',
   title: 'Frieren',
   year: 2023,
+});
+
+const MOVIE_RESULT = makeSearchResult({
+  key: 'tmdb:movie:155',
+  source: 'tmdb',
+  sourceId: '155',
+  type: 'movie',
+  title: 'El caballero oscuro',
+  year: 2008,
 });
 
 function renderDialog(
@@ -41,7 +56,7 @@ function renderDialog(
 
 async function typeQuery(query: string) {
   const user = userEvent.setup();
-  await user.type(screen.getByLabelText('Buscar series o animes'), query);
+  await user.type(screen.getByLabelText('Buscar series, animes o películas'), query);
   return user;
 }
 
@@ -78,6 +93,33 @@ describe('SearchDialog', () => {
     expect(screen.getByText('Anime')).toBeInTheDocument();
     expect(within(screen.getByRole('listitem')).getByText('AniList')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Agregar Frieren' })).toBeInTheDocument();
+  });
+
+  it('muestra y agrega películas con su tipo', async () => {
+    const draft = makeMediaDraft({
+      source: 'tmdb',
+      sourceId: '155',
+      type: 'movie',
+      title: 'El caballero oscuro',
+      seasons: [makeSeason(1, 1, { name: 'Película' })],
+    });
+    const getDetails = vi.fn().mockResolvedValue(draft);
+    const search = vi.fn().mockResolvedValue([MOVIE_RESULT]);
+    const { onAdd } = renderDialog(createMockSearchService({ search, getDetails }));
+
+    const user = await typeQuery('batman');
+
+    expect(await screen.findByText('El caballero oscuro')).toBeInTheDocument();
+    expect(screen.getByText('Película')).toBeInTheDocument();
+
+    await user.click(await screen.findByRole('button', { name: 'Agregar El caballero oscuro' }));
+
+    await waitFor(() => {
+      expect(getDetails).toHaveBeenCalledWith(
+        expect.objectContaining({ source: 'tmdb', sourceId: '155', type: 'movie' }),
+      );
+      expect(onAdd).toHaveBeenCalledWith({ ...draft, folderId: null });
+    });
   });
 
   it('vuelve a buscar al cambiar la fuente', async () => {

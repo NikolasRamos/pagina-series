@@ -14,6 +14,7 @@ const TYPE_OPTIONS = [
   { value: 'all', label: 'Todos' },
   { value: 'anime', label: 'Animes' },
   { value: 'serie', label: 'Series' },
+  { value: 'movie', label: 'Películas' },
 ] satisfies ReadonlyArray<{ value: TypeFilter; label: string }>;
 
 const STATUS_OPTIONS = [

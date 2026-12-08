@@ -1,4 +1,4 @@
-import type { MediaDraft, MediaType, SearchResult } from '../../types';
+import type { MediaDraft, MediaType, SearchResult, Season } from '../../types';
 import { fetchJson } from './http';
 
 const TMDB_BASE = 'https://api.themoviedb.org/3';
@@ -13,18 +13,21 @@ export interface TmdbClientOptions {
   signal?: AbortSignal;
 }
 
-interface TmdbTvSummary {
+interface TmdbMultiSummary {
   id?: number;
+  media_type?: 'tv' | 'movie' | 'person';
   name?: string;
+  title?: string;
   poster_path?: string | null;
   first_air_date?: string;
+  release_date?: string;
   overview?: string;
   genre_ids?: number[];
   origin_country?: string[];
 }
 
-interface TmdbSearchResponse {
-  results?: TmdbTvSummary[];
+interface TmdbMultiSearchResponse {
+  results?: TmdbMultiSummary[];
 }
 
 interface TmdbSeasonSummary {
@@ -33,10 +36,25 @@ interface TmdbSeasonSummary {
   episode_count?: number;
 }
 
-interface TmdbTvDetails extends TmdbTvSummary {
+interface TmdbTvDetails {
+  id?: number;
+  name?: string;
+  poster_path?: string | null;
+  first_air_date?: string;
+  overview?: string;
   genres?: Array<{ id?: number }>;
+  origin_country?: string[];
   seasons?: TmdbSeasonSummary[];
   number_of_episodes?: number;
+}
+
+interface TmdbMovieDetails {
+  id?: number;
+  title?: string;
+  poster_path?: string | null;
+  release_date?: string;
+  overview?: string;
+  genres?: Array<{ id?: number }>;
 }
 
 function toYear(date: string | undefined): number | null {
@@ -53,11 +71,16 @@ function toPosterUrl(path: string | null | undefined, size: 'w500' | 'w780'): st
   return typeof path === 'string' && path.length > 0 ? `${TMDB_IMAGE_BASE}/${size}${path}` : null;
 }
 
-function detectType(genreIds: number[] | undefined, originCountry: string[] | undefined): MediaType {
+function detectTvType(genreIds: number[] | undefined, originCountry: string[] | undefined): MediaType {
   const isAnimation = genreIds?.includes(ANIMATION_GENRE_ID) ?? false;
   const isJapanese = originCountry?.includes(JAPAN_COUNTRY_CODE) ?? false;
 
   return isAnimation && isJapanese ? 'anime' : 'serie';
+}
+
+/** Una película se modela como una única temporada de un episodio para reutilizar el progreso. */
+function movieSeason(): Season {
+  return { number: 1, name: 'Película', episodeCount: 1, isSpecial: false };
 }
 
 function buildUrl(path: string, apiKey: string, params: Record<string, string>): string {
@@ -71,14 +94,44 @@ function buildUrl(path: string, apiKey: string, params: Record<string, string>):
   return url.toString();
 }
 
+function toTvSearchResult(result: TmdbMultiSummary): SearchResult {
+  const id = result.id ?? 0;
+
+  return {
+    key: `tmdb:tv:${id}`,
+    source: 'tmdb',
+    sourceId: String(id),
+    type: detectTvType(result.genre_ids, result.origin_country),
+    title: result.name ?? 'Sin título',
+    posterUrl: toPosterUrl(result.poster_path, 'w500'),
+    year: toYear(result.first_air_date),
+    synopsis: result.overview ?? '',
+  };
+}
+
+function toMovieSearchResult(result: TmdbMultiSummary): SearchResult {
+  const id = result.id ?? 0;
+
+  return {
+    key: `tmdb:movie:${id}`,
+    source: 'tmdb',
+    sourceId: String(id),
+    type: 'movie',
+    title: result.title ?? 'Sin título',
+    posterUrl: toPosterUrl(result.poster_path, 'w500'),
+    year: toYear(result.release_date),
+    synopsis: result.overview ?? '',
+  };
+}
+
 export async function searchTmdb(query: string, options: TmdbClientOptions): Promise<SearchResult[]> {
-  const url = buildUrl('/search/tv', options.apiKey, {
+  const url = buildUrl('/search/multi', options.apiKey, {
     query,
     language: options.language ?? 'es-ES',
     include_adult: 'false',
   });
 
-  const data = await fetchJson<TmdbSearchResponse>(
+  const data = await fetchJson<TmdbMultiSearchResponse>(
     options.fetchImpl,
     url,
     { signal: options.signal },
@@ -86,23 +139,20 @@ export async function searchTmdb(query: string, options: TmdbClientOptions): Pro
     'TMDB_ERROR',
   );
 
-  return (data.results ?? []).map((result) => {
-    const id = result.id ?? 0;
+  return (data.results ?? []).flatMap<SearchResult>((result) => {
+    if (result.media_type === 'movie') {
+      return [toMovieSearchResult(result)];
+    }
 
-    return {
-      key: `tmdb:${id}`,
-      source: 'tmdb',
-      sourceId: String(id),
-      type: detectType(result.genre_ids, result.origin_country),
-      title: result.name ?? 'Sin título',
-      posterUrl: toPosterUrl(result.poster_path, 'w500'),
-      year: toYear(result.first_air_date),
-      synopsis: result.overview ?? '',
-    };
+    if (result.media_type === 'tv') {
+      return [toTvSearchResult(result)];
+    }
+
+    return [];
   });
 }
 
-export async function getTmdbDetails(
+async function getTmdbTvDetails(
   sourceId: string,
   options: TmdbClientOptions,
 ): Promise<MediaDraft> {
@@ -146,7 +196,7 @@ export async function getTmdbDetails(
   return {
     source: 'tmdb',
     sourceId,
-    type: detectType(
+    type: detectTvType(
       (data.genres ?? []).map((genre) => genre.id ?? 0),
       data.origin_country,
     ),
@@ -156,4 +206,43 @@ export async function getTmdbDetails(
     synopsis: data.overview ?? '',
     seasons: fallbackSeasons,
   };
+}
+
+async function getTmdbMovieDetails(
+  sourceId: string,
+  options: TmdbClientOptions,
+): Promise<MediaDraft> {
+  const url = buildUrl(`/movie/${encodeURIComponent(sourceId)}`, options.apiKey, {
+    language: options.language ?? 'es-ES',
+  });
+
+  const data = await fetchJson<TmdbMovieDetails>(
+    options.fetchImpl,
+    url,
+    { signal: options.signal },
+    'TMDB',
+    'TMDB_ERROR',
+  );
+
+  return {
+    source: 'tmdb',
+    sourceId,
+    type: 'movie',
+    title: data.title ?? 'Sin título',
+    posterUrl: toPosterUrl(data.poster_path, 'w780'),
+    year: toYear(data.release_date),
+    synopsis: data.overview ?? '',
+    seasons: [movieSeason()],
+  };
+}
+
+export async function getTmdbDetails(
+  result: Pick<SearchResult, 'sourceId' | 'type'>,
+  options: TmdbClientOptions,
+): Promise<MediaDraft> {
+  if (result.type === 'movie') {
+    return getTmdbMovieDetails(result.sourceId, options);
+  }
+
+  return getTmdbTvDetails(result.sourceId, options);
 }

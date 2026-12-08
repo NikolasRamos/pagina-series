@@ -179,7 +179,7 @@ export function SearchDialog({
           <div>
             <h2 className="text-lg font-semibold text-white">Buscar y agregar</h2>
             <p className="mt-0.5 text-sm text-zinc-400">
-              Series desde TMDB, animes desde AniList. Se normalizan al mismo tracker.
+              Series y películas desde TMDB, animes desde AniList. Se normalizan al mismo tracker.
             </p>
           </div>
 
@@ -191,8 +191,8 @@ export function SearchDialog({
             <input
               type="search"
               autoFocus
-              aria-label="Buscar series o animes"
-              placeholder="Ej. Frieren, Dark, Breaking Bad…"
+              aria-label="Buscar series, animes o películas"
+              placeholder="Ej. Frieren, Dark, Dune…"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               className="focus-ring w-full rounded-xl border border-white/10 bg-surface-900/80 py-2.5 pl-10 pr-4 text-sm text-zinc-100 placeholder:text-zinc-600 hover:border-white/20"

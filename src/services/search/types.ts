@@ -24,5 +24,5 @@ export interface MediaSearchService {
   /** Permite a la UI avisar cuando falta configurar una fuente. */
   readonly sources: { tmdb: boolean; anilist: boolean };
   search(options: SearchOptions): Promise<SearchResult[]>;
-  getDetails(result: Pick<SearchResult, 'source' | 'sourceId'>): Promise<MediaDraft>;
+  getDetails(result: Pick<SearchResult, 'source' | 'sourceId' | 'type'>): Promise<MediaDraft>;
 }

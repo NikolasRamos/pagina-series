@@ -1,12 +1,12 @@
-# SerieLog · Tracker personal de series y animes
+# SerieLog · Tracker personal de series, animes y películas
 
-Aplicación web multiusuario para reemplazar la lista en papel: buscá series y animes, guardalos en carpetas propias y tildá capítulos con progreso por temporada y por título.
+Aplicación web multiusuario para reemplazar la lista en papel: buscá series, animes y películas, guardalos en carpetas propias y tildá capítulos con progreso por temporada y por título.
 
-- **Buscador unificado** de TMDB (series) y AniList (animes), normalizado a un mismo modelo y con debounce.
+- **Buscador unificado** de TMDB (series y películas) y AniList (animes), normalizado a un mismo modelo y con debounce.
 - **Cuentas por usuario** con registro, login, sesión persistente y cierre de sesión.
 - **Aislamiento estricto**: cada cuenta solo ve sus carpetas, títulos y progreso.
 - **Carpetas personalizadas** con CRUD completo, vistas `Todas` / `Sin carpeta` y contadores.
-- **Filtros combinables** por tipo (`Todos` / `Animes` / `Series`), estado (`Viendo` / `Completadas` / `Pendientes`) y búsqueda local.
+- **Filtros combinables** por tipo (`Todos` / `Animes` / `Series` / `Películas`), estado (`Viendo` / `Completadas` / `Pendientes`) y búsqueda local.
 - **Seguimiento por capítulo**, con acciones rápidas para temporada y serie completa.
 - **UI oscura tipo streaming**, responsive y con micro-interacciones.
 
@@ -31,7 +31,7 @@ cp .env.example .env
 npm run dev
 ```
 
-La app funciona **sin la API key de TMDB**: el buscador sigue trayendo animes desde AniList y la UI avisa que TMDB está desactivado. Para habilitarlo, creá una API key en <https://www.themoviedb.org/settings/api> y ponela en `.env`:
+La app funciona **sin la API key de TMDB**: el buscador sigue trayendo animes desde AniList y la UI avisa que TMDB (series y películas) está desactivado. Para habilitarlo, creá una API key en <https://www.themoviedb.org/settings/api> y ponela en `.env`:
 
 ```env
 VITE_TMDB_API_KEY=tu_api_key
@@ -72,7 +72,8 @@ src/
 - **Aislamiento por usuario**: el repositorio local guarda todo bajo claves `serielog:users:<userId>:folders` y `serielog:users:<userId>:media`, y además valida `userId` en cada operación. Una carpeta o título ajeno responde `NOT_FOUND` / `INVALID_FOLDER`.
 - **Progreso derivado**: el estado (`Pendiente` / `Viendo` / `Completada`) se calcula a partir de los capítulos vistos; nunca se persiste por separado, así no puede quedar inconsistente.
 - **Modelo único**: TMDB y AniList se normalizan a `MediaItem` con `seasons` y `progress`, de modo que el checklist funciona igual sin importar la fuente.
-- **TMDB**: detecta anime con género `16` (Animación) + `origin_country` que incluya `JP`; al abrir el detalle excluye la temporada `0` (especiales) y usa la cantidad exacta de episodios por temporada.
+- **TMDB**: usa `/search/multi` para traer series y películas en una sola request. Detecta anime con género `16` (Animación) + `origin_country` que incluya `JP`; al abrir el detalle excluye la temporada `0` (especiales) y usa la cantidad exacta de episodios por temporada.
+- **Películas**: se modelan como una única `Season` (`Película`, 1 capítulo), así el motor de progreso y el checklist se reutilizan sin ramas especiales. La UI muestra `Vista` / `No vista` y oculta el acordeón de temporadas.
 - **AniList**: consulta GraphQL (`https://graphql.anilist.co`), normaliza siempre a `type: "anime"` y, como no expone temporadas, arma una única `Temporada 1` con el total de episodios.
 
 ### Flujo de datos
