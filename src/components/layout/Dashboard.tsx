@@ -2,12 +2,15 @@ import { RefreshCw, Sparkles } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { useLibrary } from '../../context/LibraryContext';
-import { DEFAULT_LIBRARY_FILTERS, filterMedia, sortMediaByActivity } from '../../lib/filter';
+import { DEFAULT_LIBRARY_FILTERS, filterMedia, sortMedia } from '../../lib/filter';
+import { isMediaComplete } from '../../lib/progress';
 import type { MediaSearchService } from '../../services/search';
 import type { LibraryFilters, LibraryView, MediaItem, Profile } from '../../types';
 import { AppHeader } from '../layout/AppHeader';
 import { FolderSidebar } from '../layout/FolderSidebar';
+import { DeleteMediaDialog } from '../media/DeleteMediaDialog';
 import { FilterBar } from '../media/FilterBar';
+import { MediaContextMenu } from '../media/MediaContextMenu';
 import { MediaDetailDrawer } from '../media/MediaDetailDrawer';
 import { MediaGrid } from '../media/MediaGrid';
 import { SearchDialog } from '../search/SearchDialog';
@@ -23,6 +26,8 @@ function viewTitle(view: LibraryView, folders: { id: string; name: string }[]): 
   switch (view.kind) {
     case 'all':
       return 'Mi biblioteca';
+    case 'favorites':
+      return 'Favoritos';
     case 'unfiled':
       return 'Sin carpeta';
     case 'folder':
@@ -59,6 +64,8 @@ export function Dashboard({ profile, searchService, onOpenProfiles }: DashboardP
     deleteFolder,
     addMedia,
     moveMedia,
+    toggleFavorite,
+    reorderMedia,
     removeMedia,
     toggleEpisode,
     setSeasonWatched,
@@ -69,6 +76,11 @@ export function Dashboard({ profile, searchService, onOpenProfiles }: DashboardP
   const [filters, setFilters] = useState<LibraryFilters>(DEFAULT_LIBRARY_FILTERS);
   const [searchOpen, setSearchOpen] = useState(false);
   const [selectedMediaId, setSelectedMediaId] = useState<string | null>(null);
+  const [contextMenu, setContextMenu] = useState<{
+    item: MediaItem;
+    position: { x: number; y: number };
+  } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<MediaItem | null>(null);
 
   useEffect(() => {
     if (view.kind === 'folder' && !folders.some((folder) => folder.id === view.folderId)) {
@@ -77,7 +89,7 @@ export function Dashboard({ profile, searchService, onOpenProfiles }: DashboardP
   }, [folders, view]);
 
   const visibleMedia = useMemo(
-    () => sortMediaByActivity(filterMedia(media, view, filters)),
+    () => sortMedia(filterMedia(media, view, filters), filters.sort),
     [media, view, filters],
   );
 
@@ -90,6 +102,18 @@ export function Dashboard({ profile, searchService, onOpenProfiles }: DashboardP
 
   function handleOpenSearch() {
     setSearchOpen(true);
+  }
+
+  function handleToggleWatched(item: MediaItem) {
+    void setAllWatched(item.id, !isMediaComplete(item));
+  }
+
+  function handleToggleFavorite(item: MediaItem) {
+    void toggleFavorite(item.id);
+  }
+
+  function handleDelete(item: MediaItem) {
+    setDeleteTarget(item);
   }
 
   return (
@@ -155,7 +179,13 @@ export function Dashboard({ profile, searchService, onOpenProfiles }: DashboardP
               <MediaGrid
                 items={visibleMedia}
                 totalMediaCount={media.length}
+                reorderEnabled={filters.sort === 'custom'}
                 onOpen={(item) => setSelectedMediaId(item.id)}
+                onContextMenu={(item, position) => setContextMenu({ item, position })}
+                onToggleFavorite={handleToggleFavorite}
+                onReorder={(mediaId, beforeMediaId) => {
+                  void reorderMedia(mediaId, beforeMediaId);
+                }}
                 onOpenSearch={handleOpenSearch}
                 onClearFilters={() => setFilters(DEFAULT_LIBRARY_FILTERS)}
               />
@@ -170,6 +200,7 @@ export function Dashboard({ profile, searchService, onOpenProfiles }: DashboardP
         searchService={searchService}
         folders={folders}
         onAdd={addMedia}
+        defaultFolderId={view.kind === 'folder' ? view.folderId : null}
       />
 
       <MediaDetailDrawer
@@ -211,6 +242,27 @@ export function Dashboard({ profile, searchService, onOpenProfiles }: DashboardP
           }
 
           await removeMedia(selectedMedia.id);
+        }}
+      />
+
+      {contextMenu !== null ? (
+        <MediaContextMenu
+          item={contextMenu.item}
+          position={contextMenu.position}
+          onClose={() => setContextMenu(null)}
+          onToggleWatched={handleToggleWatched}
+          onToggleFavorite={handleToggleFavorite}
+          onDelete={handleDelete}
+        />
+      ) : null}
+
+      <DeleteMediaDialog
+        item={deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={async () => {
+          if (deleteTarget !== null) {
+            await removeMedia(deleteTarget.id);
+          }
         }}
       />
     </div>

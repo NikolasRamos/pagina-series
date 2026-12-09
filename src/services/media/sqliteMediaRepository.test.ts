@@ -246,6 +246,52 @@ describe('sqliteMediaRepository · títulos y progreso', () => {
     expect(unfiled.folderId).toBeNull();
   });
 
+  it('marca y desmarca favoritos sin cambiar de carpeta', async () => {
+    const folder = await repo.createFolder(USER_A, { name: 'Animes' });
+    const item = await repo.addMedia(USER_A, mediaInput({ folderId: folder.id }));
+
+    const favorite = await repo.setFavorite(USER_A, item.id, true);
+    expect(favorite).toMatchObject({ isFavorite: true, folderId: folder.id });
+
+    const unfavorite = await repo.setFavorite(USER_A, item.id, false);
+    expect(unfavorite).toMatchObject({ isFavorite: false, folderId: folder.id });
+  });
+
+  it('reordena manualmente y renumera las posiciones del perfil', async () => {
+    const first = await repo.addMedia(USER_A, mediaInput({ title: 'Primero' }));
+    const second = await repo.addMedia(USER_A, mediaInput({ title: 'Segundo' }));
+    const third = await repo.addMedia(USER_A, mediaInput({ title: 'Tercero' }));
+
+    const reordered = await repo.reorderMedia(USER_A, third.id, first.id);
+
+    expect(reordered.map((item) => item.id)).toEqual([third.id, first.id, second.id]);
+    expect(reordered.map((item) => item.position)).toEqual([0, 1, 2]);
+    await expect(repo.listMedia(USER_A)).resolves.toMatchObject([
+      { id: third.id, position: 0 },
+      { id: first.id, position: 1 },
+      { id: second.id, position: 2 },
+    ]);
+  });
+
+  it('mueve un título al final de la lista', async () => {
+    const first = await repo.addMedia(USER_A, mediaInput({ title: 'Primero' }));
+    const second = await repo.addMedia(USER_A, mediaInput({ title: 'Segundo' }));
+
+    const reordered = await repo.reorderMedia(USER_A, first.id, null);
+
+    expect(reordered.map((item) => item.id)).toEqual([second.id, first.id]);
+    expect(reordered.map((item) => item.position)).toEqual([0, 1]);
+  });
+
+  it('no permite cambiar favoritos ni reordenar títulos ajenos', async () => {
+    const item = await repo.addMedia(USER_A, mediaInput());
+    const other = await repo.addMedia(USER_B, mediaInput());
+
+    await expectRepoError(repo.setFavorite(USER_B, item.id, true), 'NOT_FOUND');
+    await expectRepoError(repo.reorderMedia(USER_B, item.id, null), 'NOT_FOUND');
+    await expectRepoError(repo.reorderMedia(USER_A, item.id, other.id), 'NOT_FOUND');
+  });
+
   it('elimina un título propio', async () => {
     const item = await repo.addMedia(USER_A, mediaInput());
 

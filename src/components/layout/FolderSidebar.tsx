@@ -5,6 +5,7 @@ import {
   LayoutGrid,
   Pencil,
   Settings2,
+  Star,
   Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -91,6 +92,7 @@ export function FolderSidebar({
   const [dialog, setDialog] = useState<FolderDialogState>(null);
   const [manageOpen, setManageOpen] = useState(false);
   const allCount = countMediaForView(media, { kind: 'all' });
+  const favoritesCount = countMediaForView(media, { kind: 'favorites' });
   const unfiledCount = countMediaForView(media, { kind: 'unfiled' });
 
   const isActive = (target: LibraryView) => {
@@ -148,6 +150,20 @@ export function FolderSidebar({
               )}
             >
               Todas · {allCount}
+            </button>
+            <button
+              type="button"
+              onClick={() => onSelectView({ kind: 'favorites' })}
+              aria-label="Favoritos"
+              aria-pressed={view.kind === 'favorites'}
+              className={cn(
+                'shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition',
+                view.kind === 'favorites'
+                  ? 'border-amber-400/40 bg-amber-400/20 text-white'
+                  : 'border-white/10 bg-white/[0.03] text-zinc-300',
+              )}
+            >
+              ★ Favoritos · {favoritesCount}
             </button>
             <button
               type="button"
@@ -286,6 +302,13 @@ export function FolderSidebar({
               active={view.kind === 'all'}
               icon={LayoutGrid}
               onClick={() => onSelectView({ kind: 'all' })}
+            />
+            <ViewRow
+              label="Favoritos"
+              count={favoritesCount}
+              active={view.kind === 'favorites'}
+              icon={Star}
+              onClick={() => onSelectView({ kind: 'favorites' })}
             />
             <ViewRow
               label="Sin carpeta"

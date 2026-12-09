@@ -57,6 +57,55 @@ function requireString(record: Record<string, unknown>, key: string, context: st
   return value;
 }
 
+/** Acepta texto vacío; la sinopsis puede faltar legítimamente en la fuente. */
+function requireText(record: Record<string, unknown>, key: string, context: string): string {
+  const value = record[key];
+
+  if (typeof value !== 'string') {
+    throw invalid(`${context}.${key} debe ser un texto.`);
+  }
+
+  return value;
+}
+
+function optionalBoolean(
+  record: Record<string, unknown>,
+  key: string,
+  fallback: boolean,
+  context: string,
+): boolean {
+  const value = record[key];
+
+  if (value === undefined) {
+    return fallback;
+  }
+
+  if (typeof value !== 'boolean') {
+    throw invalid(`${context}.${key} debe ser booleano.`);
+  }
+
+  return value;
+}
+
+function optionalPosition(
+  record: Record<string, unknown>,
+  key: string,
+  fallback: number,
+  context: string,
+): number {
+  const value = record[key];
+
+  if (value === undefined) {
+    return fallback;
+  }
+
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+    throw invalid(`${context}.${key} debe ser un entero no negativo.`);
+  }
+
+  return value;
+}
+
 function requireNullableString(
   record: Record<string, unknown>,
   key: string,
@@ -195,8 +244,10 @@ function parseMediaItem(value: unknown, index: number): MediaItem {
     title: requireString(record, 'title', context),
     posterUrl: requireNullableString(record, 'posterUrl', context),
     year: requireNullableNumber(record, 'year', context),
-    synopsis: requireString(record, 'synopsis', context),
+    synopsis: requireText(record, 'synopsis', context),
     folderId: requireNullableString(record, 'folderId', context),
+    isFavorite: optionalBoolean(record, 'isFavorite', false, context),
+    position: optionalPosition(record, 'position', index, context),
     seasons,
     progress,
     addedAt: requireString(record, 'addedAt', context),
@@ -339,8 +390,8 @@ function insertBackup(db: Database, backup: BackupFile): void {
     db.run(
       `INSERT INTO media (
          id, profile_id, folder_id, source, source_id, type, title, poster_url, year,
-         synopsis, seasons_json, progress_json, added_at, updated_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         synopsis, is_favorite, position, seasons_json, progress_json, added_at, updated_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         item.id,
         item.userId,
@@ -352,6 +403,8 @@ function insertBackup(db: Database, backup: BackupFile): void {
         item.posterUrl,
         item.year,
         item.synopsis,
+        item.isFavorite ? 1 : 0,
+        item.position,
         JSON.stringify(item.seasons),
         JSON.stringify(item.progress),
         item.addedAt,

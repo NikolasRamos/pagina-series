@@ -59,6 +59,30 @@ export function allRows(db: Database, sql: string, params: BindParams = []): Row
   });
 }
 
+export function readNumber(row: Row, column: string): number {
+  const value = row[column];
+
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new Error(`Se esperaba un número en la columna ${column}.`);
+  }
+
+  return value;
+}
+
+export function readBoolean(row: Row, column: string): boolean {
+  const value = row[column];
+
+  if (value === 0) {
+    return false;
+  }
+
+  if (value === 1) {
+    return true;
+  }
+
+  throw new Error(`Se esperaba un booleano en la columna ${column}.`);
+}
+
 export function readString(row: Row, column: string): string {
   const value = row[column];
 

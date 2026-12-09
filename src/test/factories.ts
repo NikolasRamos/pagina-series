@@ -50,6 +50,8 @@ export function makeMediaItem(overrides: Partial<MediaItem> = {}): MediaItem {
     year: 2020,
     synopsis: '',
     folderId: null,
+    isFavorite: false,
+    position: sequence - 1,
     seasons,
     progress: [],
     addedAt: FIXED_DATE,

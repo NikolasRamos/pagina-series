@@ -22,6 +22,8 @@ export interface LibraryContextValue {
   deleteFolder: (folderId: string) => Promise<void>;
   addMedia: (input: AddMediaInput) => Promise<MediaItem>;
   moveMedia: (mediaId: string, folderId: string | null) => Promise<MediaItem>;
+  toggleFavorite: (mediaId: string) => Promise<MediaItem>;
+  reorderMedia: (mediaId: string, beforeMediaId: string | null) => Promise<void>;
   removeMedia: (mediaId: string) => Promise<void>;
   toggleEpisode: (
     mediaId: string,
@@ -126,6 +128,34 @@ export function LibraryProvider({ userId, repository, children }: LibraryProvide
     [repository, userId, replaceMedia],
   );
 
+  const toggleFavorite = useCallback(
+    async (mediaId: string) => {
+      const current = media.find((item) => item.id === mediaId);
+
+      if (current === undefined) {
+        throw new Error('El título no existe en la biblioteca.');
+      }
+
+      const item = await repository.setFavorite(userId, mediaId, !current.isFavorite);
+      replaceMedia(item);
+      return item;
+    },
+    [media, repository, userId, replaceMedia],
+  );
+
+  const reorderMedia = useCallback(
+    async (mediaId: string, beforeMediaId: string | null) => {
+      const updated = await repository.reorderMedia(userId, mediaId, beforeMediaId);
+
+      setMedia((current) =>
+        [...current]
+          .map((item) => updated.find((candidate) => candidate.id === item.id) ?? item)
+          .sort((a, b) => a.position - b.position),
+      );
+    },
+    [repository, userId],
+  );
+
   const removeMedia = useCallback(
     async (mediaId: string) => {
       await repository.removeMedia(userId, mediaId);
@@ -173,6 +203,8 @@ export function LibraryProvider({ userId, repository, children }: LibraryProvide
       deleteFolder,
       addMedia,
       moveMedia,
+      toggleFavorite,
+      reorderMedia,
       removeMedia,
       toggleEpisode,
       setSeasonWatched,
@@ -189,6 +221,8 @@ export function LibraryProvider({ userId, repository, children }: LibraryProvide
       deleteFolder,
       addMedia,
       moveMedia,
+      toggleFavorite,
+      reorderMedia,
       removeMedia,
       toggleEpisode,
       setSeasonWatched,

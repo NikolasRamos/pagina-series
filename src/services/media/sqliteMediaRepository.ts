@@ -10,8 +10,10 @@ import type { Folder, MediaItem, Season, SeasonProgress } from '../../types';
 import {
   allRows,
   firstRow,
+  readBoolean,
   readNullableNumber,
   readNullableString,
+  readNumber,
   readString,
   type Row,
   type SqliteDatabase,
@@ -100,6 +102,8 @@ function toMediaItem(row: Row): MediaItem {
     year: readNullableNumber(row, 'year'),
     synopsis: readString(row, 'synopsis'),
     folderId: readNullableString(row, 'folder_id'),
+    isFavorite: readBoolean(row, 'is_favorite'),
+    position: readNumber(row, 'position'),
     seasons: parseSeasons(readString(row, 'seasons_json')),
     progress: parseProgress(readString(row, 'progress_json')),
     addedAt: readString(row, 'added_at'),
@@ -171,7 +175,8 @@ function updateMedia(db: Database, item: MediaItem): void {
   db.run(
     `UPDATE media
        SET title = ?, poster_url = ?, year = ?, synopsis = ?, folder_id = ?,
-           seasons_json = ?, progress_json = ?, updated_at = ?
+           is_favorite = ?, position = ?, seasons_json = ?, progress_json = ?,
+           updated_at = ?
      WHERE id = ? AND profile_id = ?`,
     [
       item.title,
@@ -179,6 +184,8 @@ function updateMedia(db: Database, item: MediaItem): void {
       item.year,
       item.synopsis,
       item.folderId,
+      item.isFavorite ? 1 : 0,
+      item.position,
       JSON.stringify(item.seasons),
       JSON.stringify(item.progress),
       item.updatedAt,
@@ -263,9 +270,11 @@ export function createSqliteMediaRepository(
     },
 
     async listMedia(userId) {
-      return allRows(database.raw, 'SELECT * FROM media WHERE profile_id = ? ORDER BY rowid', [
-        userId,
-      ]).map(toMediaItem);
+      return allRows(
+        database.raw,
+        'SELECT * FROM media WHERE profile_id = ? ORDER BY position, rowid',
+        [userId],
+      ).map(toMediaItem);
     },
 
     async addMedia(userId: string, input: AddMediaInput) {
@@ -291,6 +300,11 @@ export function createSqliteMediaRepository(
         }
 
         const timestamp = now();
+        const positionRow = firstRow(
+          db,
+          'SELECT COALESCE(MAX(position), -1) + 1 AS next_position FROM media WHERE profile_id = ?',
+          [userId],
+        );
         const item: MediaItem = {
           id: createId('media'),
           userId,
@@ -302,6 +316,8 @@ export function createSqliteMediaRepository(
           year: input.year,
           synopsis: input.synopsis.trim(),
           folderId,
+          isFavorite: false,
+          position: positionRow === null ? 0 : readNumber(positionRow, 'next_position'),
           seasons: normalizeSeasons(input.seasons),
           progress: [],
           addedAt: timestamp,
@@ -311,8 +327,8 @@ export function createSqliteMediaRepository(
         db.run(
           `INSERT INTO media (
              id, profile_id, folder_id, source, source_id, type, title, poster_url, year,
-             synopsis, seasons_json, progress_json, added_at, updated_at
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+             synopsis, is_favorite, position, seasons_json, progress_json, added_at, updated_at
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
           [
             item.id,
             item.userId,
@@ -324,6 +340,8 @@ export function createSqliteMediaRepository(
             item.posterUrl,
             item.year,
             item.synopsis,
+            item.isFavorite ? 1 : 0,
+            item.position,
             JSON.stringify(item.seasons),
             JSON.stringify(item.progress),
             item.addedAt,
@@ -346,6 +364,69 @@ export function createSqliteMediaRepository(
 
         updateMedia(db, updated);
         return updated;
+      });
+    },
+
+    async setFavorite(userId, mediaId, favorite) {
+      return database.write((db) => {
+        const updated: MediaItem = {
+          ...readMedia(db, userId, mediaId),
+          isFavorite: favorite,
+          updatedAt: now(),
+        };
+
+        updateMedia(db, updated);
+        return updated;
+      });
+    },
+
+    async reorderMedia(userId, mediaId, beforeMediaId) {
+      return database.write((db) => {
+        const items = allRows(
+          db,
+          'SELECT * FROM media WHERE profile_id = ? ORDER BY position, rowid',
+          [userId],
+        ).map(toMediaItem);
+        const draggedIndex = items.findIndex((item) => item.id === mediaId);
+
+        if (draggedIndex === -1) {
+          throw new MediaRepositoryError('NOT_FOUND', 'El título no existe o no es tuyo.');
+        }
+
+        const [dragged] = items.splice(draggedIndex, 1);
+
+        if (dragged === undefined) {
+          throw new MediaRepositoryError('NOT_FOUND', 'El título no existe o no es tuyo.');
+        }
+
+        if (beforeMediaId === null) {
+          items.push(dragged);
+        } else {
+          const targetIndex = items.findIndex((item) => item.id === beforeMediaId);
+
+          if (targetIndex === -1) {
+            throw new MediaRepositoryError(
+              'NOT_FOUND',
+              'El título de referencia no existe o no es tuyo.',
+            );
+          }
+
+          items.splice(targetIndex, 0, dragged);
+        }
+
+        return items.map((item, index) => {
+          if (item.position === index) {
+            return item;
+          }
+
+          db.run('UPDATE media SET position = ? WHERE id = ? AND profile_id = ?', [
+            index,
+            item.id,
+            userId,
+          ]);
+
+          return { ...item, position: index };
+        });
       });
     },
 

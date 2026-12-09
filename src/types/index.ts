@@ -52,6 +52,10 @@ export interface MediaItem {
   year: number | null;
   synopsis: string;
   folderId: string | null;
+  /** Marca de favorito, independiente de la carpeta. */
+  isFavorite: boolean;
+  /** Posición manual dentro del perfil; se usa con el orden personalizado. */
+  position: number;
   seasons: Season[];
   progress: SeasonProgress[];
   addedAt: string;
@@ -79,10 +83,21 @@ export type TypeFilter = 'all' | MediaType;
 export type StatusFilter = 'all' | MediaStatus;
 export type SourceFilter = 'all' | MediaSource;
 
+/**
+ * `custom` respeta la posición manual (arrastrar y soltar); el resto son
+ * ordenamientos derivados.
+ */
+export type SortOption = 'custom' | 'title' | 'release' | 'added' | 'activity';
+
 export interface LibraryFilters {
   type: TypeFilter;
   status: StatusFilter;
   query: string;
+  sort: SortOption;
 }
 
-export type LibraryView = { kind: 'all' } | { kind: 'unfiled' } | { kind: 'folder'; folderId: string };
+export type LibraryView =
+  | { kind: 'all' }
+  | { kind: 'favorites' }
+  | { kind: 'unfiled' }
+  | { kind: 'folder'; folderId: string };

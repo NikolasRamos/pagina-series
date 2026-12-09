@@ -1,7 +1,7 @@
-import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { ArrowDownUp, Search, SlidersHorizontal, X } from 'lucide-react';
 
 import { cn } from '../../lib/cn';
-import type { LibraryFilters, StatusFilter, TypeFilter } from '../../types';
+import type { LibraryFilters, SortOption, StatusFilter, TypeFilter } from '../../types';
 
 interface FilterBarProps {
   filters: LibraryFilters;
@@ -24,9 +24,20 @@ const STATUS_OPTIONS = [
   { value: 'pending', label: 'Pendientes' },
 ] satisfies ReadonlyArray<{ value: StatusFilter; label: string }>;
 
+const SORT_OPTIONS = [
+  { value: 'custom', label: 'Orden personalizado' },
+  { value: 'title', label: 'Título (A-Z)' },
+  { value: 'release', label: 'Año de estreno' },
+  { value: 'added', label: 'Agregado a la carpeta' },
+  { value: 'activity', label: 'Última actividad' },
+] satisfies ReadonlyArray<{ value: SortOption; label: string }>;
+
 export function FilterBar({ filters, resultCount, totalCount, onChange }: FilterBarProps) {
   const hasActiveFilters =
-    filters.type !== 'all' || filters.status !== 'all' || filters.query.trim().length > 0;
+    filters.type !== 'all' ||
+    filters.status !== 'all' ||
+    filters.query.trim().length > 0 ||
+    filters.sort !== 'custom';
 
   return (
     <div className="surface-panel mb-6 flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
@@ -107,6 +118,28 @@ export function FilterBar({ filters, resultCount, totalCount, onChange }: Filter
           </select>
         </div>
 
+        <div className="relative">
+          <ArrowDownUp
+            className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500"
+            aria-hidden
+          />
+          <select
+            id="sort-filter"
+            aria-label="Ordenar por"
+            value={filters.sort}
+            onChange={(event) =>
+              onChange({ ...filters, sort: event.target.value as SortOption })
+            }
+            className="focus-ring appearance-none rounded-xl border border-white/10 bg-surface-900/80 py-2 pl-8 pr-8 text-xs font-semibold text-zinc-200 hover:border-white/20"
+          >
+            {SORT_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <span className="hidden whitespace-nowrap text-xs tabular-nums text-zinc-500 sm:inline">
           {resultCount} de {totalCount}
         </span>
@@ -114,7 +147,7 @@ export function FilterBar({ filters, resultCount, totalCount, onChange }: Filter
         {hasActiveFilters ? (
           <button
             type="button"
-            onClick={() => onChange({ type: 'all', status: 'all', query: '' })}
+            onClick={() => onChange({ type: 'all', status: 'all', query: '', sort: 'custom' })}
             className="focus-ring rounded-xl border border-white/10 px-2.5 py-2 text-xs font-semibold text-zinc-400 transition hover:text-zinc-100"
           >
             Limpiar

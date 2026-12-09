@@ -91,6 +91,52 @@ describe('backupService', () => {
     expect(parseBackup(reexported).folders).toEqual(parseBackup(raw).folders);
   });
 
+  it('importa títulos con sinopsis vacía', async () => {
+    const { services } = await seed();
+    const backup = parseBackup(await services.backup.exportBackup());
+    const first = backup.media[0];
+
+    if (first === undefined) {
+      throw new Error('El backup no exportó títulos.');
+    }
+
+    backup.media[0] = { ...first, synopsis: '' };
+
+    await expect(services.backup.importBackup(JSON.stringify(backup))).resolves.toMatchObject({
+      media: 1,
+    });
+
+    const profiles = await services.profiles.listProfiles();
+    const imported = profiles[0];
+
+    if (imported === undefined) {
+      throw new Error('El backup no importó el perfil.');
+    }
+
+    await expect(services.media.listMedia(imported.id)).resolves.toMatchObject([
+      { title: 'Frieren', synopsis: '' },
+    ]);
+  });
+
+  it('conserva favoritos y posiciones en el round-trip', async () => {
+    const source = await seed();
+    await source.services.media.setFavorite(source.profile.id, source.item.id, true);
+    const raw = await source.services.backup.exportBackup();
+    const target = await createTestServices();
+    await target.services.backup.importBackup(raw);
+
+    const profiles = await target.services.profiles.listProfiles();
+    const imported = profiles[0];
+
+    if (imported === undefined) {
+      throw new Error('El backup no importó el perfil.');
+    }
+
+    await expect(target.services.media.listMedia(imported.id)).resolves.toMatchObject([
+      { title: 'Frieren', isFavorite: true, position: 0 },
+    ]);
+  });
+
   it('rechaza un JSON inválido', async () => {
     const { services } = await seed();
 

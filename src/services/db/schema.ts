@@ -47,4 +47,18 @@ export const SCHEMA_MIGRATIONS: readonly string[] = [
     value TEXT NOT NULL
   );
   `,
+  `
+  ALTER TABLE media ADD COLUMN is_favorite INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE media ADD COLUMN position INTEGER NOT NULL DEFAULT 0;
+
+  UPDATE media SET position = (
+    SELECT COUNT(*)
+      FROM media AS previous
+     WHERE previous.profile_id = media.profile_id
+       AND previous.rowid < media.rowid
+  );
+
+  CREATE INDEX IF NOT EXISTS media_profile_position
+    ON media(profile_id, position);
+  `,
 ];
