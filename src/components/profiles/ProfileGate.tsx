@@ -50,7 +50,7 @@ export function ProfileGate({ profiles, onCreate, onSelect }: ProfileGateProps) 
     <div className="relative grid min-h-screen place-items-center overflow-hidden bg-surface-950 px-4 py-10">
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.18),transparent_65%)]"
+        className="ambient-glow pointer-events-none absolute inset-x-0 top-0 h-[420px]"
       />
 
       <div className="relative w-full max-w-md">
@@ -58,7 +58,7 @@ export function ProfileGate({ profiles, onCreate, onSelect }: ProfileGateProps) 
           <span className="grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-indigo-600 shadow-glow">
             <Tv className="h-7 w-7 text-white" aria-hidden />
           </span>
-          <h1 className="mt-4 text-2xl font-semibold tracking-tight text-white">
+          <h1 className="mt-4 text-2xl font-semibold tracking-tight text-zinc-100">
             {hasProfiles ? 'Elegí tu perfil' : 'Creá tu perfil'}
           </h1>
           <p className="mt-1 text-sm text-zinc-400">
@@ -79,7 +79,7 @@ export function ProfileGate({ profiles, onCreate, onSelect }: ProfileGateProps) 
                   onClick={() => {
                     void handleSelect(profile.id);
                   }}
-                  className="focus-ring flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-surface-850 px-4 py-3 text-left transition hover:border-brand-500/40 hover:bg-white/[0.05] disabled:opacity-60"
+                  className="focus-ring flex w-full items-center gap-3 rounded-2xl border border-line/10 bg-surface-850 px-4 py-3 text-left transition hover:border-brand-500/40 hover:bg-overlay/[0.05] disabled:opacity-60"
                 >
                   <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-500/20 text-sm font-bold text-brand-200">
                     {profile.name.slice(0, 1).toUpperCase()}
@@ -121,7 +121,7 @@ export function ProfileGate({ profiles, onCreate, onSelect }: ProfileGateProps) 
             maxLength={40}
             autoComplete="off"
             placeholder="Ej. Nikolas"
-            className="focus-ring w-full rounded-xl border border-white/10 bg-surface-900/80 px-3 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600"
+            className="focus-ring w-full rounded-xl border border-line/10 bg-surface-900/80 px-3 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600"
           />
           {error !== null ? (
             <p role="alert" className="text-xs font-medium text-rose-300">

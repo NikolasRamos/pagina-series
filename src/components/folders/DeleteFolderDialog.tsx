@@ -49,7 +49,7 @@ export function DeleteFolderDialog({
             <AlertTriangle className="h-5 w-5" aria-hidden />
           </span>
           <div>
-            <h2 className="text-lg font-semibold text-white">Eliminar carpeta</h2>
+            <h2 className="text-lg font-semibold text-zinc-100">Eliminar carpeta</h2>
             <p className="mt-1 text-sm text-zinc-400">
               ¿Querés eliminar <span className="font-medium text-zinc-200">“{folderName}”</span>? Los
               títulos que contiene no se borran: quedan en “Sin carpeta”.

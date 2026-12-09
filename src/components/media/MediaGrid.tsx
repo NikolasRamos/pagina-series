@@ -209,7 +209,7 @@ export function MediaGrid({
 
     return (
       <div className="surface-panel flex min-h-[320px] flex-col items-center justify-center gap-4 px-6 py-16 text-center animate-fade-in">
-        <span className="grid h-16 w-16 place-items-center rounded-2xl border border-white/10 bg-white/[0.03]">
+        <span className="grid h-16 w-16 place-items-center rounded-2xl border border-line/10 bg-overlay/[0.03]">
           {isEmptyLibrary ? (
             <Clapperboard className="h-7 w-7 text-brand-300" aria-hidden />
           ) : (
@@ -217,7 +217,7 @@ export function MediaGrid({
           )}
         </span>
         <div className="max-w-sm space-y-1.5">
-          <h2 className="text-lg font-semibold text-white">
+          <h2 className="text-lg font-semibold text-zinc-100">
             {isEmptyLibrary ? 'Tu lista está vacía' : 'Nada por acá'}
           </h2>
           <p className="text-sm leading-relaxed text-zinc-400">

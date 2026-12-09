@@ -1,4 +1,14 @@
 /** @type {import('tailwindcss').Config} */
+
+/**
+ * Los colores del tema viven en variables CSS (ver src/index.css) para poder
+ * cambiar entre oscuro, claro y cozy sin tocar los componentes.
+ */
+const palette = (name, shades) =>
+  Object.fromEntries(
+    shades.map((shade) => [shade, `rgb(var(--color-${name}-${shade}) / <alpha-value>)`]),
+  );
+
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
   darkMode: 'class',
@@ -8,27 +18,22 @@ export default {
         sans: ['Outfit', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       colors: {
-        brand: {
-          200: '#ddd6fe',
-          300: '#c4b5fd',
-          400: '#a78bfa',
-          500: '#8b5cf6',
-          600: '#7c3aed',
-          700: '#6d28d9',
-        },
-        surface: {
-          950: '#07070c',
-          900: '#0b0b12',
-          850: '#0f0f18',
-          800: '#13131e',
-          700: '#1b1b29',
-          600: '#252537',
-          500: '#33334a',
-        },
+        brand: palette('brand', [200, 300, 400, 500, 600, 700]),
+        surface: palette('surface', [500, 600, 700, 800, 850, 900, 950]),
+        zinc: palette('zinc', [100, 200, 300, 400, 500, 600]),
+        amber: palette('amber', [100, 200, 300, 400, 500]),
+        emerald: palette('emerald', [100, 200, 300, 400, 500]),
+        rose: palette('rose', [100, 200, 300, 400, 500]),
+        sky: palette('sky', [200, 400, 500]),
+        fuchsia: palette('fuchsia', [200, 400, 500]),
+        blue: palette('blue', [200, 400, 500]),
+        indigo: palette('indigo', [400, 600]),
+        line: 'rgb(var(--color-line) / <alpha-value>)',
+        overlay: 'rgb(var(--color-overlay) / <alpha-value>)',
       },
       boxShadow: {
-        glow: '0 0 40px -10px rgba(139, 92, 246, 0.55)',
-        card: '0 18px 40px -24px rgba(0, 0, 0, 0.9)',
+        glow: '0 0 40px -10px rgb(var(--color-glow) / 0.55)',
+        card: '0 18px 40px -24px rgb(var(--color-shadow) / 0.55)',
       },
       keyframes: {
         'fade-in': {

@@ -74,13 +74,13 @@ export function MediaContextMenu({
       role="menu"
       aria-label={`Acciones para ${item.title}`}
       style={{ left, top }}
-      className="fixed z-[60] w-[220px] overflow-hidden rounded-xl border border-white/10 bg-surface-850/95 p-1.5 shadow-2xl backdrop-blur-xl animate-fade-in"
+      className="fixed z-[60] w-[220px] overflow-hidden rounded-xl border border-line/10 bg-surface-850/95 p-1.5 shadow-2xl backdrop-blur-xl animate-fade-in"
     >
       <button
         type="button"
         role="menuitem"
         onClick={() => run(() => onToggleWatched(item))}
-        className="focus-ring flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-zinc-200 transition hover:bg-white/[0.07] hover:text-white"
+        className="focus-ring flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-zinc-200 transition hover:bg-overlay/[0.07] hover:text-zinc-100"
       >
         {complete ? (
           <RotateCcw className="h-4 w-4 text-zinc-500" aria-hidden />
@@ -94,7 +94,7 @@ export function MediaContextMenu({
         type="button"
         role="menuitem"
         onClick={() => run(() => onToggleFavorite(item))}
-        className="focus-ring flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-zinc-200 transition hover:bg-white/[0.07] hover:text-white"
+        className="focus-ring flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-zinc-200 transition hover:bg-overlay/[0.07] hover:text-zinc-100"
       >
         <Star
           className={
@@ -107,7 +107,7 @@ export function MediaContextMenu({
         {item.isFavorite ? 'Quitar de favoritos' : 'Agregar a favoritos'}
       </button>
 
-      <div className="my-1 border-t border-white/[0.07]" role="presentation" />
+      <div className="my-1 border-t border-line/[0.07]" role="presentation" />
 
       <button
         type="button"

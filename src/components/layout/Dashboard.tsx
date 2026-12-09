@@ -38,13 +38,13 @@ function viewTitle(view: LibraryView, folders: { id: string; name: string }[]): 
 function LibrarySkeleton() {
   return (
     <div aria-label="Cargando biblioteca" className="space-y-6">
-      <div className="h-8 w-48 animate-pulse rounded-lg bg-white/[0.06]" />
+      <div className="h-8 w-48 animate-pulse rounded-lg bg-overlay/[0.06]" />
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {Array.from({ length: 10 }, (_, index) => (
           <div key={index} className="space-y-2">
-            <div className="aspect-[2/3] animate-pulse rounded-2xl bg-white/[0.05]" />
-            <div className="h-3 w-4/5 animate-pulse rounded bg-white/[0.05]" />
-            <div className="h-2.5 w-2/5 animate-pulse rounded bg-white/[0.04]" />
+            <div className="aspect-[2/3] animate-pulse rounded-2xl bg-overlay/[0.05]" />
+            <div className="h-3 w-4/5 animate-pulse rounded bg-overlay/[0.05]" />
+            <div className="h-2.5 w-2/5 animate-pulse rounded bg-overlay/[0.04]" />
           </div>
         ))}
       </div>
@@ -120,7 +120,7 @@ export function Dashboard({ profile, searchService, onOpenProfiles }: DashboardP
     <div className="min-h-screen bg-surface-900">
       <div
         aria-hidden
-        className="pointer-events-none fixed inset-x-0 top-0 h-[420px] bg-[radial-gradient(ellipse_at_top,rgba(139,92,246,0.12),transparent_65%)]"
+        className="ambient-glow pointer-events-none fixed inset-x-0 top-0 h-[420px]"
       />
 
       <AppHeader
@@ -147,7 +147,7 @@ export function Dashboard({ profile, searchService, onOpenProfiles }: DashboardP
                 <Sparkles className="h-3.5 w-3.5" aria-hidden />
                 Tu tracker
               </p>
-              <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+              <h1 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-100 sm:text-3xl">
                 {title}
               </h1>
             </div>

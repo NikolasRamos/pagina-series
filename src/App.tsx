@@ -43,7 +43,7 @@ function ProfileApp({ services }: AppProps) {
     return (
       <div className="grid min-h-screen place-items-center bg-surface-950 px-4">
         <div className="surface-panel max-w-md space-y-4 p-6 text-center">
-          <h1 className="text-lg font-semibold text-white">No pudimos abrir tu biblioteca</h1>
+          <h1 className="text-lg font-semibold text-zinc-100">No pudimos abrir tu biblioteca</h1>
           <p role="alert" className="text-sm text-rose-200">
             {loadError}
           </p>

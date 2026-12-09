@@ -3,7 +3,11 @@ import { createRoot } from 'react-dom/client';
 
 import App from './App';
 import './index.css';
+import { applyTheme, loadTheme } from './lib/theme';
 import { createAppServices } from './services';
+
+// Aplicamos el tema antes del primer render para evitar un destello del tema anterior.
+applyTheme(loadTheme());
 
 const rootElement = document.getElementById('root');
 
@@ -20,7 +24,7 @@ function showFatalError(error: unknown): void {
   container.className = 'grid min-h-screen place-items-center bg-surface-950 px-4 text-center';
 
   const title = document.createElement('h1');
-  title.className = 'text-lg font-semibold text-white';
+  title.className = 'text-lg font-semibold text-zinc-100';
   title.textContent = 'No pudimos abrir SerieLog';
 
   const detail = document.createElement('p');

@@ -49,7 +49,7 @@ export function DeleteMediaDialog({ item, onClose, onConfirm }: DeleteMediaDialo
             <AlertTriangle className="h-5 w-5" aria-hidden />
           </span>
           <div>
-            <h2 className="text-lg font-semibold text-white">Eliminar título</h2>
+            <h2 className="text-lg font-semibold text-zinc-100">Eliminar título</h2>
             <p className="mt-1 text-sm text-zinc-400">
               ¿Querés eliminar{' '}
               <span className="font-medium text-zinc-200">“{item?.title ?? ''}”</span> de tu lista? Se

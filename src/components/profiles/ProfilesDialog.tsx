@@ -273,7 +273,7 @@ export function ProfilesDialog({
             <Users className="h-5 w-5" aria-hidden />
           </span>
           <div>
-            <h2 className="text-lg font-semibold text-white">Perfiles</h2>
+            <h2 className="text-lg font-semibold text-zinc-100">Perfiles</h2>
             <p className="mt-0.5 text-sm text-zinc-400">
               Cada perfil guarda su propia biblioteca en este dispositivo. Sin cuentas ni
               contraseñas.
@@ -303,7 +303,7 @@ export function ProfilesDialog({
             return (
               <li
                 key={profile.id}
-                className="rounded-2xl border border-white/10 bg-surface-900/60 px-3 py-2.5"
+                className="rounded-2xl border border-line/10 bg-surface-900/60 px-3 py-2.5"
               >
                 <div className="flex items-center gap-3">
                   <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-500/20 text-sm font-bold text-brand-200">
@@ -358,7 +358,7 @@ export function ProfilesDialog({
                     onSubmit={(event) => {
                       void handleRename(event, profile);
                     }}
-                    className="mt-3 space-y-2 border-t border-white/[0.06] pt-3"
+                    className="mt-3 space-y-2 border-t border-line/[0.06] pt-3"
                   >
                     <TextField
                       label={`Nuevo nombre para ${profile.name}`}
@@ -393,7 +393,7 @@ export function ProfilesDialog({
                 ) : null}
 
                 {isDeleting ? (
-                  <div className="mt-3 space-y-2 border-t border-white/[0.06] pt-3">
+                  <div className="mt-3 space-y-2 border-t border-line/[0.06] pt-3">
                     <p className="flex items-start gap-2 text-xs leading-relaxed text-rose-200">
                       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
                       Se van a borrar todas las carpetas, títulos y el progreso de “
@@ -439,7 +439,7 @@ export function ProfilesDialog({
           onSubmit={(event) => {
             void handleCreate(event);
           }}
-          className="space-y-2 rounded-2xl border border-dashed border-white/15 p-3"
+          className="space-y-2 rounded-2xl border border-dashed border-line/15 p-3"
         >
           <div className="flex items-center gap-2 text-sm font-semibold text-zinc-200">
             <Plus className="h-4 w-4 text-brand-300" aria-hidden />
@@ -466,9 +466,9 @@ export function ProfilesDialog({
           </div>
         </form>
 
-        <section aria-label="Backup" className="space-y-3 border-t border-white/[0.08] pt-5">
+        <section aria-label="Backup" className="space-y-3 border-t border-line/[0.08] pt-5">
           <div>
-            <h3 className="text-sm font-semibold text-white">Backup de todos los perfiles</h3>
+            <h3 className="text-sm font-semibold text-zinc-100">Backup de todos los perfiles</h3>
             <p className="mt-0.5 text-xs leading-relaxed text-zinc-400">
               Exportá un archivo JSON con series, animes, películas, carpetas y progreso. Sirve para
               recuperar todo después de formatear o reinstalar.

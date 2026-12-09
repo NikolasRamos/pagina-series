@@ -12,7 +12,7 @@ export function SplashScreen() {
           <Tv className="h-7 w-7 text-white" aria-hidden />
         </div>
         <div className="text-center">
-          <p className="text-lg font-semibold tracking-tight text-white">SerieLog</p>
+          <p className="text-lg font-semibold tracking-tight text-zinc-100">SerieLog</p>
           <p className="mt-1 flex items-center justify-center gap-2 text-sm text-zinc-400">
             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
             Cargando tu biblioteca…

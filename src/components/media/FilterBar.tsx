@@ -53,14 +53,14 @@ export function FilterBar({ filters, resultCount, totalCount, onChange }: Filter
             placeholder="Buscar en mi lista…"
             value={filters.query}
             onChange={(event) => onChange({ ...filters, query: event.target.value })}
-            className="focus-ring w-full rounded-xl border border-white/10 bg-surface-900/80 py-2 pl-9 pr-9 text-sm text-zinc-100 placeholder:text-zinc-600 hover:border-white/20"
+            className="focus-ring w-full rounded-xl border border-line/10 bg-surface-900/80 py-2 pl-9 pr-9 text-sm text-zinc-100 placeholder:text-zinc-600 hover:border-line/20"
           />
           {filters.query.length > 0 ? (
             <button
               type="button"
               aria-label="Limpiar búsqueda"
               onClick={() => onChange({ ...filters, query: '' })}
-              className="absolute right-2 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full text-zinc-500 hover:bg-white/10 hover:text-zinc-200"
+              className="absolute right-2 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full text-zinc-500 hover:bg-overlay/10 hover:text-zinc-200"
             >
               <X className="h-3.5 w-3.5" aria-hidden />
             </button>
@@ -70,7 +70,7 @@ export function FilterBar({ filters, resultCount, totalCount, onChange }: Filter
         <div
           role="group"
           aria-label="Filtrar por tipo"
-          className="flex shrink-0 items-center gap-1 rounded-xl border border-white/10 bg-surface-900/60 p-1"
+          className="flex shrink-0 items-center gap-1 rounded-xl border border-line/10 bg-surface-900/60 p-1"
         >
           {TYPE_OPTIONS.map((option) => (
             <button
@@ -108,7 +108,7 @@ export function FilterBar({ filters, resultCount, totalCount, onChange }: Filter
             onChange={(event) =>
               onChange({ ...filters, status: event.target.value as StatusFilter })
             }
-            className="focus-ring appearance-none rounded-xl border border-white/10 bg-surface-900/80 py-2 pl-8 pr-8 text-xs font-semibold text-zinc-200 hover:border-white/20"
+            className="focus-ring appearance-none rounded-xl border border-line/10 bg-surface-900/80 py-2 pl-8 pr-8 text-xs font-semibold text-zinc-200 hover:border-line/20"
           >
             {STATUS_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -130,7 +130,7 @@ export function FilterBar({ filters, resultCount, totalCount, onChange }: Filter
             onChange={(event) =>
               onChange({ ...filters, sort: event.target.value as SortOption })
             }
-            className="focus-ring appearance-none rounded-xl border border-white/10 bg-surface-900/80 py-2 pl-8 pr-8 text-xs font-semibold text-zinc-200 hover:border-white/20"
+            className="focus-ring appearance-none rounded-xl border border-line/10 bg-surface-900/80 py-2 pl-8 pr-8 text-xs font-semibold text-zinc-200 hover:border-line/20"
           >
             {SORT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -148,7 +148,7 @@ export function FilterBar({ filters, resultCount, totalCount, onChange }: Filter
           <button
             type="button"
             onClick={() => onChange({ type: 'all', status: 'all', query: '', sort: 'custom' })}
-            className="focus-ring rounded-xl border border-white/10 px-2.5 py-2 text-xs font-semibold text-zinc-400 transition hover:text-zinc-100"
+            className="focus-ring rounded-xl border border-line/10 px-2.5 py-2 text-xs font-semibold text-zinc-400 transition hover:text-zinc-100"
           >
             Limpiar
           </button>
