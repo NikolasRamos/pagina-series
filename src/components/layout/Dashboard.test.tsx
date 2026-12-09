@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -203,6 +203,11 @@ describe('Dashboard', () => {
     expect(screen.getByRole('heading', { name: 'Animes 2026' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Abrir Frieren' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Abrir Dark' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Agregar título' }));
+    const dialog = screen.getByRole('dialog', { name: 'Buscar y agregar' });
+
+    expect(within(dialog).getByLabelText('Guardar en')).toHaveValue(folder.id);
   });
 
   it('busca en TMDB/AniList y agrega el título a una carpeta', async () => {
@@ -263,6 +268,88 @@ describe('Dashboard', () => {
 
     expect(await screen.findByText('Tu lista está vacía')).toBeInTheDocument();
     await expect(repository.listMedia(userId)).resolves.toEqual([]);
+  });
+
+  it('marca un título como favorito desde la estrella y lo muestra en Favoritos', async () => {
+    await seedMedia('Frieren', { type: 'anime' });
+
+    const user = userEvent.setup();
+    renderDashboard();
+    const star = await screen.findByRole('button', { name: 'Agregar Frieren a favoritos' });
+
+    await user.click(star);
+
+    expect(
+      await screen.findByRole('button', { name: 'Quitar Frieren de favoritos' }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Favoritos' }));
+
+    expect(screen.getByRole('heading', { name: 'Favoritos' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Abrir Frieren' })).toBeInTheDocument();
+    await expect(repository.listMedia(userId)).resolves.toMatchObject([{ isFavorite: true }]);
+  });
+
+  it('abre el menú contextual y marca una película como vista', async () => {
+    await seedMedia('Dune', {
+      type: 'movie',
+      seasons: [makeSeason(1, 1, { name: 'Película' })],
+    });
+
+    const user = userEvent.setup();
+    renderDashboard();
+    const card = await screen.findByRole('button', { name: 'Abrir Dune' });
+
+    fireEvent.contextMenu(card);
+
+    const menu = screen.getByRole('menu', { name: 'Acciones para Dune' });
+    await user.click(within(menu).getByRole('menuitem', { name: 'Marcar como vista' }));
+
+    expect(await screen.findByText('Vista')).toBeInTheDocument();
+    expect(screen.queryByRole('menu', { name: 'Acciones para Dune' })).not.toBeInTheDocument();
+  });
+
+  it('elimina un título desde el menú contextual con confirmación', async () => {
+    await seedMedia('Frieren', { type: 'anime' });
+
+    const user = userEvent.setup();
+    renderDashboard();
+    const card = await screen.findByRole('button', { name: 'Abrir Frieren' });
+
+    fireEvent.contextMenu(card);
+    await user.click(
+      within(screen.getByRole('menu', { name: 'Acciones para Frieren' })).getByRole('menuitem', {
+        name: 'Eliminar de mi lista',
+      }),
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Eliminar título' });
+    await user.click(within(dialog).getByRole('button', { name: 'Eliminar' }));
+
+    expect(await screen.findByText('Tu lista está vacía')).toBeInTheDocument();
+    await expect(repository.listMedia(userId)).resolves.toEqual([]);
+  });
+
+  it('ordena por título y por año de estreno', async () => {
+    await seedMedia('Zeta', { year: 2019 });
+    await seedMedia('Alfa', { year: 2024 });
+    await seedMedia('Beta', { year: null });
+
+    const user = userEvent.setup();
+    renderDashboard();
+    await screen.findByRole('button', { name: 'Abrir Zeta' });
+
+    function cardTitles(): (string | null)[] {
+      return screen
+        .getAllByRole('button', { name: /^Abrir / })
+        .map((button) => button.getAttribute('aria-label'));
+    }
+
+    await user.selectOptions(screen.getByLabelText('Ordenar por'), 'title');
+    expect(cardTitles()).toEqual(['Abrir Alfa', 'Abrir Beta', 'Abrir Zeta']);
+
+    await user.selectOptions(screen.getByLabelText('Ordenar por'), 'release');
+    expect(cardTitles()).toEqual(['Abrir Alfa', 'Abrir Zeta', 'Abrir Beta']);
   });
 
   it('abre la gestión de perfiles desde la barra superior', async () => {

@@ -38,6 +38,16 @@ export interface MediaRepository {
   listMedia(userId: string): Promise<MediaItem[]>;
   addMedia(userId: string, input: AddMediaInput): Promise<MediaItem>;
   moveMedia(userId: string, mediaId: string, folderId: string | null): Promise<MediaItem>;
+  setFavorite(userId: string, mediaId: string, favorite: boolean): Promise<MediaItem>;
+  /**
+   * Mueve el título justo antes de `beforeMediaId` (o al final si es null) y
+   * renumera las posiciones del perfil. Devuelve la lista completa actualizada.
+   */
+  reorderMedia(
+    userId: string,
+    mediaId: string,
+    beforeMediaId: string | null,
+  ): Promise<MediaItem[]>;
   removeMedia(userId: string, mediaId: string): Promise<void>;
 
   toggleEpisode(

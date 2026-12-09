@@ -16,6 +16,8 @@ interface SearchDialogProps {
   searchService: MediaSearchService;
   folders: Folder[];
   onAdd: (input: AddMediaInput) => Promise<MediaItem>;
+  /** Carpeta activa: se preselecciona al abrir el buscador. */
+  defaultFolderId?: string | null;
   debounceMs?: number;
 }
 
@@ -81,6 +83,7 @@ export function SearchDialog({
   searchService,
   folders,
   onAdd,
+  defaultFolderId = null,
   debounceMs = 350,
 }: SearchDialogProps) {
   const [query, setQuery] = useState('');
@@ -98,18 +101,21 @@ export function SearchDialog({
   const tmdbAvailable = searchService.sources.tmdb;
 
   useEffect(() => {
-    if (!open) {
-      setQuery('');
-      setSource('all');
-      setFolderId('');
-      setResults([]);
-      setSearchState('idle');
-      setSearchError(null);
-      setAddedKeys(new Set());
-      setAddingKey(null);
-      setAddErrors({});
+    if (open) {
+      setFolderId(defaultFolderId ?? '');
+      return;
     }
-  }, [open]);
+
+    setQuery('');
+    setSource('all');
+    setFolderId('');
+    setResults([]);
+    setSearchState('idle');
+    setSearchError(null);
+    setAddedKeys(new Set());
+    setAddingKey(null);
+    setAddErrors({});
+  }, [open, defaultFolderId]);
 
   useEffect(() => {
     if (!open || debouncedQuery.length < 2) {
