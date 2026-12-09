@@ -24,7 +24,7 @@ export function TextField({ label, error, id, className, ...props }: TextFieldPr
         className={cn(
           'w-full rounded-xl border bg-surface-900/80 px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-600',
           'transition-colors focus:border-brand-500/70 focus:outline-none focus:ring-2 focus:ring-brand-500/20',
-          error !== undefined ? 'border-rose-500/60' : 'border-white/10 hover:border-white/20',
+          error !== undefined ? 'border-rose-500/60' : 'border-line/10 hover:border-line/20',
           className,
         )}
         {...props}

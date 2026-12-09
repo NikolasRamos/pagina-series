@@ -51,8 +51,8 @@ function ViewRow({ label, count, active, icon: Icon, onClick, children }: ViewRo
       className={cn(
         'group flex items-center gap-1 rounded-xl pr-1 transition',
         active
-          ? 'bg-brand-500/15 text-white'
-          : 'text-zinc-400 hover:bg-white/[0.04] hover:text-zinc-200',
+          ? 'bg-brand-500/15 text-zinc-100'
+          : 'text-zinc-400 hover:bg-overlay/[0.04] hover:text-zinc-200',
       )}
     >
       <button
@@ -68,7 +68,7 @@ function ViewRow({ label, count, active, icon: Icon, onClick, children }: ViewRo
           aria-hidden
           className={cn(
             'ml-auto rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums',
-            active ? 'bg-white/10 text-white' : 'bg-white/[0.04] text-zinc-500',
+            active ? 'bg-brand-500/20 text-brand-300' : 'bg-overlay/[0.04] text-zinc-500',
           )}
         >
           {count}
@@ -145,8 +145,8 @@ export function FolderSidebar({
               className={cn(
                 'shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition',
                 view.kind === 'all'
-                  ? 'border-brand-500/40 bg-brand-500/20 text-white'
-                  : 'border-white/10 bg-white/[0.03] text-zinc-300',
+                  ? 'border-brand-500/40 bg-brand-500/20 text-brand-200'
+                  : 'border-line/10 bg-overlay/[0.03] text-zinc-300',
               )}
             >
               Todas · {allCount}
@@ -159,8 +159,8 @@ export function FolderSidebar({
               className={cn(
                 'shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition',
                 view.kind === 'favorites'
-                  ? 'border-amber-400/40 bg-amber-400/20 text-white'
-                  : 'border-white/10 bg-white/[0.03] text-zinc-300',
+                  ? 'border-amber-400/40 bg-amber-400/20 text-amber-200'
+                  : 'border-line/10 bg-overlay/[0.03] text-zinc-300',
               )}
             >
               ★ Favoritos · {favoritesCount}
@@ -173,8 +173,8 @@ export function FolderSidebar({
               className={cn(
                 'shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition',
                 view.kind === 'unfiled'
-                  ? 'border-brand-500/40 bg-brand-500/20 text-white'
-                  : 'border-white/10 bg-white/[0.03] text-zinc-300',
+                  ? 'border-brand-500/40 bg-brand-500/20 text-brand-200'
+                  : 'border-line/10 bg-overlay/[0.03] text-zinc-300',
               )}
             >
               Sin carpeta · {unfiledCount}
@@ -189,8 +189,8 @@ export function FolderSidebar({
                 className={cn(
                   'shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition',
                   isActive({ kind: 'folder', folderId: folder.id })
-                    ? 'border-brand-500/40 bg-brand-500/20 text-white'
-                    : 'border-white/10 bg-white/[0.03] text-zinc-300',
+                    ? 'border-brand-500/40 bg-brand-500/20 text-brand-200'
+                    : 'border-line/10 bg-overlay/[0.03] text-zinc-300',
                 )}
               >
                 {folder.name} · {countMediaForView(media, { kind: 'folder', folderId: folder.id })}
@@ -200,7 +200,7 @@ export function FolderSidebar({
               type="button"
               onClick={() => setDialog({ kind: 'create' })}
               aria-label="Nueva carpeta"
-              className="focus-ring grid h-8 w-8 shrink-0 place-items-center rounded-full border border-dashed border-white/20 text-zinc-400"
+              className="focus-ring grid h-8 w-8 shrink-0 place-items-center rounded-full border border-dashed border-line/20 text-zinc-400"
             >
               <FolderPlus className="h-4 w-4" aria-hidden />
             </button>
@@ -209,7 +209,7 @@ export function FolderSidebar({
                 type="button"
                 onClick={() => setManageOpen(true)}
                 aria-label="Administrar carpetas"
-                className="focus-ring grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/10 text-zinc-400"
+                className="focus-ring grid h-8 w-8 shrink-0 place-items-center rounded-full border border-line/10 text-zinc-400"
               >
                 <Settings2 className="h-4 w-4" aria-hidden />
               </button>
@@ -224,7 +224,7 @@ export function FolderSidebar({
           className="sm:max-w-md"
         >
           <div className="space-y-4 p-6">
-            <h2 className="text-lg font-semibold text-white">Administrar carpetas</h2>
+            <h2 className="text-lg font-semibold text-zinc-100">Administrar carpetas</h2>
             <Button
               size="sm"
               onClick={() => {
@@ -239,7 +239,7 @@ export function FolderSidebar({
               {folders.map((folder) => (
                 <li
                   key={folder.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-surface-900/60 px-3 py-2"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-line/10 bg-surface-900/60 px-3 py-2"
                 >
                   <span className="truncate text-sm text-zinc-200">{folder.name}</span>
                   <span className="flex items-center gap-1">
@@ -319,7 +319,7 @@ export function FolderSidebar({
             />
 
             {folders.length > 0 ? (
-              <div className="my-2 border-t border-white/[0.06]" role="presentation" />
+              <div className="my-2 border-t border-line/[0.06]" role="presentation" />
             ) : null}
 
             {folders.map((folder) => (

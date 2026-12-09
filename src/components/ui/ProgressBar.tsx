@@ -18,7 +18,7 @@ export function ProgressBar({ watched, total, className, size = 'sm' }: Progress
       aria-valuenow={percentage}
       aria-label={`${watched} de ${total} capítulos`}
       className={cn(
-        'w-full overflow-hidden rounded-full bg-white/10',
+        'w-full overflow-hidden rounded-full bg-overlay/10',
         size === 'sm' ? 'h-1.5' : 'h-2.5',
         className,
       )}

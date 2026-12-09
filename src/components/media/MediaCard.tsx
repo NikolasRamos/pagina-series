@@ -46,7 +46,7 @@ export function MediaCard({
         aria-label={`Abrir ${item.title}`}
         className="block w-full text-left"
       >
-        <div className="relative aspect-[2/3] overflow-hidden rounded-2xl border border-white/10 bg-surface-800 shadow-card transition duration-300 group-hover:-translate-y-1 group-hover:border-brand-500/40 group-hover:shadow-glow">
+        <div className="poster-scope relative aspect-[2/3] overflow-hidden rounded-2xl border border-line/10 bg-surface-800 shadow-card transition duration-300 group-hover:-translate-y-1 group-hover:border-brand-500/40 group-hover:shadow-glow">
           {item.posterUrl !== null ? (
             <img
               src={item.posterUrl}
@@ -85,7 +85,7 @@ export function MediaCard({
         </div>
 
         <div className="mt-2.5 px-0.5">
-          <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-zinc-100 transition group-hover:text-white">
+          <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-zinc-100 transition group-hover:text-brand-300">
             {item.title}
           </h3>
           <p className="mt-1 text-xs text-zinc-500">
@@ -108,7 +108,7 @@ export function MediaCard({
           onToggleFavorite(item);
         }}
         className={cn(
-          'focus-ring absolute left-2 top-2 z-10 grid h-9 w-9 place-items-center rounded-full border shadow-lg backdrop-blur-md transition duration-200',
+          'poster-scope focus-ring absolute left-2 top-2 z-10 grid h-9 w-9 place-items-center rounded-full border shadow-lg backdrop-blur-md transition duration-200',
           item.isFavorite
             ? 'border-amber-300/50 bg-amber-400/20 text-amber-200 opacity-100 hover:bg-amber-400/30'
             : 'border-white/15 bg-black/50 text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-black/70',

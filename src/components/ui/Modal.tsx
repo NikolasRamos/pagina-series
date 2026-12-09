@@ -49,7 +49,7 @@ export function Modal({ open, label, onClose, children, className }: ModalProps)
         aria-modal="true"
         aria-label={label}
         className={cn(
-          'relative max-h-[92vh] w-full overflow-hidden rounded-t-3xl border border-white/10 bg-surface-850 shadow-2xl animate-sheet-up sm:max-w-2xl sm:rounded-3xl sm:animate-fade-up',
+          'relative max-h-[92vh] w-full overflow-hidden rounded-t-3xl border border-line/10 bg-surface-850 shadow-2xl animate-sheet-up sm:max-w-2xl sm:rounded-3xl sm:animate-fade-up',
           className,
         )}
       >
@@ -57,7 +57,7 @@ export function Modal({ open, label, onClose, children, className }: ModalProps)
           type="button"
           onClick={onClose}
           aria-label="Cerrar"
-          className="focus-ring absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full border border-white/10 bg-surface-900/80 text-zinc-400 transition hover:text-white"
+          className="focus-ring absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full border border-line/10 bg-surface-900/80 text-zinc-400 transition hover:text-zinc-100"
         >
           <X className="h-4 w-4" aria-hidden />
         </button>

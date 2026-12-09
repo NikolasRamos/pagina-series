@@ -81,7 +81,7 @@ export function FolderDialog({
             <FolderPlus className="h-5 w-5" aria-hidden />
           </span>
           <div>
-            <h2 className="text-lg font-semibold text-white">{copy.title}</h2>
+            <h2 className="text-lg font-semibold text-zinc-100">{copy.title}</h2>
             <p className="mt-0.5 text-sm text-zinc-400">{copy.description}</p>
           </div>
         </div>

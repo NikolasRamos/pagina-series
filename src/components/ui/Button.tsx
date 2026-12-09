@@ -14,8 +14,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
   primary:
     'bg-brand-600 text-white shadow-glow hover:bg-brand-500 active:bg-brand-700',
   secondary:
-    'border border-white/10 bg-white/[0.04] text-zinc-200 hover:border-white/20 hover:bg-white/[0.08]',
-  ghost: 'text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-100',
+    'border border-line/10 bg-overlay/[0.04] text-zinc-200 hover:border-line/20 hover:bg-overlay/[0.08]',
+  ghost: 'text-zinc-400 hover:bg-overlay/[0.06] hover:text-zinc-100',
   danger:
     'border border-rose-500/30 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20',
 };
